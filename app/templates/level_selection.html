@@ -1,0 +1,613 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --primary: #6366f1;
+    --primary-dark: #4f46e5;
+    --secondary: #ec4899;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --text-dark: #1f2937;
+    --text-light: #6b7280;
+    --border-light: #e5e7eb;
+    --bg-light: #f9fafb;
+    --white: #ffffff;
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+html, body {
+    background: var(--white);
+    min-height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+    color: var(--text-dark);
+    line-height: 1.6;
+}
+
+.page-container {
+    min-height: 100vh;
+    padding: 2rem 0;
+    background: var(--white);
+}
+
+/* Header Section */
+.header-section {
+    max-width: 1200px;
+    margin: 0 auto 4rem;
+    padding: 3rem 1.5rem 0;
+    text-align: center;
+}
+
+.header-section h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 0.75rem;
+    letter-spacing: -0.5px;
+}
+
+.header-section p {
+    font-size: 1rem;
+    color: var(--text-light);
+    max-width: 500px;
+    margin: 0 auto;
+}
+
+/* Level Cards Container */
+.levels-container {
+    max-width: 1200px;
+    margin: 0 auto 4rem;
+    padding: 0 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2rem;
+}
+
+/* Level Card */
+.level-card {
+    background: var(--white);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    padding: 2rem;
+    transition: all 0.3s ease;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+}
+
+.level-card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-4px);
+}
+
+.level-card.locked {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background: var(--bg-light);
+}
+
+.level-card.locked:hover {
+    transform: translateY(0);
+    box-shadow: var(--shadow-md);
+}
+
+/* Level Icon */
+.level-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    margin-bottom: 1.5rem;
+}
+
+.level-card[data-level="basic"] .level-icon {
+    background: #dcfce7;
+}
+
+.level-card[data-level="intermediate"] .level-icon {
+    background: #fef3c7;
+}
+
+.level-card[data-level="advanced"] .level-icon {
+    background: #fee2e2;
+}
+
+/* Level Content */
+.level-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-dark);
+    margin-bottom: 0.5rem;
+    text-transform: capitalize;
+}
+
+.level-description {
+    color: var(--text-light);
+    font-size: 0.95rem;
+    margin-bottom: 1.5rem;
+    flex-grow: 1;
+}
+
+/* Topics */
+.topics-section {
+    margin-bottom: 1.5rem;
+}
+
+.topics-label {
+    font-weight: 600;
+    color: var(--text-dark);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.8rem;
+    opacity: 0.7;
+}
+
+.topic-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.topic-tag {
+    display: inline-block;
+    background: var(--bg-light);
+    color: var(--text-dark);
+    padding: 0.4rem 0.85rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border: 1px solid var(--border-light);
+    transition: all 0.2s ease;
+}
+
+.topic-tag:hover {
+    background: var(--primary);
+    color: var(--white);
+    border-color: var(--primary);
+}
+
+/* Start Button */
+.start-btn {
+    width: 100%;
+    padding: 0.9rem 1.5rem;
+    background: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.start-btn:hover {
+    background: var(--primary-dark);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+}
+
+.start-btn:active {
+    transform: translateY(0);
+}
+
+.level-card.locked .start-btn {
+    background: var(--border-light);
+    cursor: not-allowed;
+}
+
+.level-card.locked .start-btn:hover {
+    background: var(--border-light);
+    transform: translateY(0);
+    box-shadow: none;
+}
+
+/* Lock Overlay */
+.lock-badge {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: #fef2f2;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--danger);
+    display: none;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.lock-badge i {
+    font-size: 0.9rem;
+}
+
+.level-card.locked .lock-badge {
+    display: flex;
+}
+
+/* Info Card */
+.test-info {
+    max-width: 1200px;
+    margin: 0 auto 3rem;
+    padding: 2rem 1.5rem;
+    background: var(--bg-light);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+}
+
+.test-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 2rem;
+}
+
+.test-info-item {
+    text-align: center;
+}
+
+.test-info-icon {
+    font-size: 1.8rem;
+    margin-bottom: 0.75rem;
+}
+
+.test-info-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-light);
+    margin-bottom: 0.5rem;
+}
+
+.test-info-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text-dark);
+}
+
+/* Back Button */
+.back-button {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+    text-align: center;
+}
+
+.back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    background: var(--bg-light);
+    color: var(--text-dark);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+
+.back-btn:hover {
+    background: var(--text-dark);
+    color: var(--white);
+    border-color: var(--text-dark);
+}
+
+.back-btn i {
+    font-size: 1rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .page-container {
+        padding: 1rem 0;
+    }
+
+    .header-section {
+        margin-bottom: 2.5rem;
+        padding: 1.5rem 1rem 0;
+    }
+
+    .header-section h1 {
+        font-size: 1.75rem;
+    }
+
+    .levels-container {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        margin-bottom: 2.5rem;
+        padding: 0 1rem;
+    }
+
+    .level-card {
+        padding: 1.5rem;
+    }
+
+    .test-info {
+        margin-bottom: 2rem;
+        padding: 1.5rem 1rem;
+    }
+
+    .test-info-grid {
+        gap: 1.5rem;
+    }
+
+    .back-button {
+        padding: 0 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .header-section h1 {
+        font-size: 1.5rem;
+    }
+
+    .header-section p {
+        font-size: 0.9rem;
+    }
+
+    .level-title {
+        font-size: 1.25rem;
+    }
+
+    .level-card {
+        padding: 1.25rem;
+    }
+
+    .test-info-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.level-card {
+    animation: fadeIn 0.4s ease forwards;
+}
+
+.level-card:nth-child(1) { animation-delay: 0.05s; }
+.level-card:nth-child(2) { animation-delay: 0.1s; }
+.level-card:nth-child(3) { animation-delay: 0.15s; }
+
+
+</style>
+
+</style>
+
+<div class="page-container">
+    <!-- Header -->
+    <div class="header-section">
+        <h1>{{ test_info.title }}</h1>
+        <p>{{ test_info.description }}</p>
+    </div>
+
+    <!-- Test Info -->
+    <div class="test-info">
+        <div class="test-info-grid">
+            <div class="test-info-item">
+                <div class="test-info-icon">⏱️</div>
+                <div class="test-info-label">Duration</div>
+                <div class="test-info-value">{{ test_info.duration }}m</div>
+            </div>
+            <div class="test-info-item">
+                <div class="test-info-icon">❓</div>
+                <div class="test-info-label">Questions</div>
+                <div class="test-info-value">{{ test_info.total_questions }}</div>
+            </div>
+            <div class="test-info-item">
+                <div class="test-info-icon">✓</div>
+                <div class="test-info-label">Format</div>
+                <div class="test-info-value">MCQ</div>
+            </div>
+            <div class="test-info-item">
+                <div class="test-info-icon">🎯</div>
+                <div class="test-info-label">Pass</div>
+                <div class="test-info-value">≥70%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level Selection Cards -->
+    <div class="levels-container">
+        {% for level_key, level_info in test_info.levels.items() %}
+        <div class="level-card" data-level="{{ level_key }}" onclick="selectLevel(event, '{{ level_key }}')">
+            <div class="lock-badge">
+                <i class="fas fa-lock"></i>
+                Locked
+            </div>
+
+            <div class="level-icon">
+                {% if level_key == 'basic' %}
+                    🌱
+                {% elif level_key == 'intermediate' %}
+                    📈
+                {% else %}
+                    🏆
+                {% endif %}
+            </div>
+
+            <h3 class="level-title">{{ level_key.title() }}</h3>
+            <p class="level-description">{{ level_info.description }}</p>
+
+            <div class="topics-section">
+                <div class="topics-label">Topics</div>
+                <div class="topic-tags">
+                    {% for topic in level_info.topics[:3] %}
+                    <span class="topic-tag">{{ topic }}</span>
+                    {% endfor %}
+                    {% if level_info.topics|length > 3 %}
+                    <span class="topic-tag">+{{ level_info.topics|length - 3 }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <button class="start-btn" onclick="selectLevel(event, '{{ level_key }}')">
+                <i class="fas fa-play"></i>
+                Start Test
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Back Button -->
+    <div class="back-button">
+        <a href="{{ url_for('test_series') }}" class="back-btn">
+            <i class="fas fa-arrow-left"></i>
+            Back to Tests
+        </a>
+    </div>
+</div>
+
+<script>
+let userProgress = {
+    basic: false,
+    intermediate: false,
+    advanced: false
+};
+
+// Load user progress
+async function loadUserProgress() {
+    try {
+        const token = localStorage.getItem('codequest_token');
+        if (!token) return;
+        
+        const response = await fetch('/auth/profile', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        const data = await response.json();
+        if (data.success && data.user && data.user.test_progress) {
+            const langProgress = data.user.test_progress['{{ test_info.language.lower() }}'] || {};
+            userProgress = {
+                basic: langProgress.basic || false,
+                intermediate: langProgress.intermediate || false,
+                advanced: langProgress.advanced || false
+            };
+            updateLevelCards();
+        }
+    } catch (error) {
+        console.error('Error loading progress:', error);
+    }
+}
+
+// Update card lock states
+function updateLevelCards() {
+    const intermediateCard = document.querySelector('[data-level="intermediate"]');
+    const advancedCard = document.querySelector('[data-level="advanced"]');
+
+    if (!userProgress.basic && intermediateCard) {
+        intermediateCard.classList.add('locked');
+    }
+
+    if (!userProgress.intermediate && advancedCard) {
+        advancedCard.classList.add('locked');
+    }
+}
+
+// Handle level selection
+function selectLevel(event, level) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (level === 'intermediate' && !userProgress.basic) {
+        showNotification('Complete Basic level first (≥70%)', 'error');
+        return;
+    }
+
+    if (level === 'advanced' && !userProgress.intermediate) {
+        showNotification('Complete Intermediate level first (≥70%)', 'error');
+        return;
+    }
+
+    window.location.href = `/test/{{ test_info.language.lower() }}/${level}`;
+}
+
+// Toast notification
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+        position: fixed;
+        bottom: 1.5rem;
+        right: 1.5rem;
+        background: ${type === 'error' ? '#ef4444' : '#10b981'};
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: 8px;
+        box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+        animation: slideIn 0.3s ease;
+        z-index: 1000;
+        max-width: 300px;
+        font-weight: 500;
+    `;
+    notification.textContent = message;
+    document.body.appendChild(notification);
+
+    setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => notification.remove(), 300);
+    }, 3000);
+}
+
+// Add animations to page
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideIn {
+        from {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+        to {
+            transform: translateX(0);
+            opacity: 1;
+        }
+    }
+    @keyframes slideOut {
+        from {
+            transform: translateX(0);
+            opacity: 1;
+        }
+        to {
+            transform: translateX(400px);
+            opacity: 0;
+        }
+    }
+`;
+document.head.appendChild(style);
+
+// Load on page load
+document.addEventListener('DOMContentLoaded', loadUserProgress);
+</script>
+
+{% endblock %}

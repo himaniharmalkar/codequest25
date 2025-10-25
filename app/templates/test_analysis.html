@@ -1,0 +1,1026 @@
+{% extends 'base.html' %}
+{% block title %}Test Analysis & Review | Code Quest{% endblock %}
+
+{% block body_content %}
+{% include '_navbar.html' %}
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        background: linear-gradient(135deg, #f5f7fa 0%, #f0f2f5 100%);
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    }
+
+    .container-main {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+
+    /* Header */
+    .analysis-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        padding: 30px;
+        color: white;
+        margin-bottom: 30px;
+        text-align: center;
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.2);
+    }
+
+    .analysis-header h1 {
+        font-size: 2.2rem;
+        margin-bottom: 10px;
+        font-weight: 700;
+    }
+
+    .analysis-header p {
+        font-size: 1rem;
+        opacity: 0.9;
+    }
+
+    /* Main Grid */
+    .analysis-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 25px;
+        margin-bottom: 30px;
+    }
+
+    /* Score Summary Cards */
+    .score-cards {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 15px;
+    }
+
+    .score-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        border-left: 5px solid;
+        transition: transform 0.2s ease;
+    }
+
+    .score-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.12);
+    }
+
+    .score-card.correct {
+        border-left-color: #5cb85c;
+    }
+
+    .score-card.wrong {
+        border-left-color: #d9534f;
+    }
+
+    .score-card.skipped {
+        border-left-color: #ffc107;
+    }
+
+    .score-card.accuracy {
+        border-left-color: #667eea;
+    }
+
+    .score-card-label {
+        font-size: 0.85rem;
+        color: #999;
+        text-transform: uppercase;
+        font-weight: 700;
+        margin-bottom: 8px;
+        letter-spacing: 0.5px;
+    }
+
+    .score-card-value {
+        font-size: 2.5rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .score-card.correct .score-card-value {
+        color: #5cb85c;
+        -webkit-text-fill-color: #5cb85c;
+    }
+
+    .score-card.wrong .score-card-value {
+        color: #d9534f;
+        -webkit-text-fill-color: #d9534f;
+    }
+
+    .score-card.skipped .score-card-value {
+        color: #ffc107;
+        -webkit-text-fill-color: #ffc107;
+    }
+
+    /* AI Bot Section */
+    .ai-bot-section {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        border: 2px solid #667eea;
+    }
+
+    .ai-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 15px;
+        padding-bottom: 15px;
+        border-bottom: 2px solid #667eea;
+    }
+
+    .ai-icon {
+        font-size: 1.5rem;
+    }
+
+    .ai-header h3 {
+        margin: 0;
+        color: #667eea;
+        font-size: 1.1rem;
+    }
+
+    .ai-review {
+        background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+        padding: 15px;
+        border-radius: 8px;
+        line-height: 1.8;
+        color: #2c3e50;
+        font-size: 0.95rem;
+        max-height: 200px;
+        overflow-y: auto;
+        min-height: 100px;
+    }
+
+    .ai-review.loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #667eea;
+        font-weight: 600;
+    }
+
+    .ai-review.error {
+        background: #fef2f2;
+        color: #d9534f;
+        border-left: 4px solid #d9534f;
+    }
+
+    /* Questions Section */
+    .questions-section {
+        grid-column: 1 / -1;
+    }
+
+    .section-header {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    .section-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 15px;
+    }
+
+    /* Filter Tabs */
+    .filter-tabs {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .tab-btn {
+        padding: 10px 20px;
+        border: 2px solid #e8eef5;
+        background: white;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+        color: #6b7280;
+    }
+
+    .tab-btn:hover {
+        border-color: #667eea;
+        color: #667eea;
+    }
+
+    .tab-btn.active {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+    }
+
+    /* Questions Grid */
+    .questions-grid {
+        display: grid;
+        gap: 15px;
+    }
+
+    .question-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        border-left: 5px solid;
+        transition: all 0.3s ease;
+    }
+
+    .question-card:hover {
+        box-shadow: 0 5px 15px rgba(0,0,0,0.12);
+        transform: translateX(5px);
+    }
+
+    .question-card.correct {
+        border-left-color: #5cb85c;
+    }
+
+    .question-card.wrong {
+        border-left-color: #d9534f;
+    }
+
+    .question-card.skipped {
+        border-left-color: #ffc107;
+    }
+
+    .question-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+    }
+
+    .question-num {
+        font-weight: 700;
+        color: #667eea;
+        font-size: 0.95rem;
+    }
+
+    .question-status {
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .question-status.correct {
+        background: #f0fdf4;
+        color: #5cb85c;
+    }
+
+    .question-status.wrong {
+        background: #fef2f2;
+        color: #d9534f;
+    }
+
+    .question-status.skipped {
+        background: #fef3c7;
+        color: #f59e0b;
+    }
+
+    .question-meta {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+    }
+
+    .meta-badge {
+        font-size: 0.8rem;
+        background: #f3f4f6;
+        padding: 4px 8px;
+        border-radius: 4px;
+        color: #6b7280;
+    }
+
+    .question-text {
+        font-size: 1rem;
+        color: #2c3e50;
+        font-weight: 600;
+        margin-bottom: 12px;
+        line-height: 1.5;
+    }
+
+    .answer-details {
+        background: #f9fafb;
+        padding: 12px;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        border-left: 3px solid #e8eef5;
+    }
+
+    .answer-row {
+        display: grid;
+        grid-template-columns: 100px 1fr;
+        gap: 15px;
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #e8eef5;
+    }
+
+    .answer-row:last-child {
+        margin-bottom: 0;
+        border-bottom: none;
+    }
+
+    .answer-label {
+        font-weight: 600;
+        color: #6b7280;
+        font-size: 0.9rem;
+    }
+
+    .answer-value {
+        color: #2c3e50;
+        font-size: 0.95rem;
+    }
+
+    .answer-value.correct {
+        color: #5cb85c;
+        font-weight: 600;
+    }
+
+    .answer-value.wrong {
+        color: #d9534f;
+        font-weight: 600;
+    }
+
+    .explanation {
+        background: #f3f4f6;
+        padding: 10px;
+        border-radius: 6px;
+        font-size: 0.9rem;
+        color: #6b7280;
+        line-height: 1.6;
+        font-style: italic;
+    }
+
+    /* Options List */
+    .options-list {
+        background: #f9fafb;
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 12px;
+        border: 1px solid #e8eef5;
+    }
+
+    .option-item {
+        display: flex;
+        align-items: center;
+        padding: 10px;
+        margin-bottom: 8px;
+        border-radius: 6px;
+        background: white;
+        border: 1px solid #e8eef5;
+        transition: all 0.2s ease;
+    }
+
+    .option-item:last-child {
+        margin-bottom: 0;
+    }
+
+    .option-item.correct {
+        background: #f0f9ff;
+        border-color: #5cb85c;
+        border-left: 4px solid #5cb85c;
+    }
+
+    .option-letter {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #e8eef5;
+        font-weight: 600;
+        color: #4255a4;
+        margin-right: 12px;
+        flex-shrink: 0;
+    }
+
+    .option-item.correct .option-letter {
+        background: #5cb85c;
+        color: white;
+    }
+
+    .option-text {
+        flex: 1;
+        color: #2c3e50;
+        font-size: 0.95rem;
+    }
+
+    .option-badge {
+        display: inline-block;
+        background: #5cb85c;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-left: auto;
+    }
+
+    /* Empty State */
+    .empty-state {
+        text-align: center;
+        padding: 40px 20px;
+        color: #999;
+    }
+
+    .empty-state-icon {
+        font-size: 3rem;
+        margin-bottom: 10px;
+    }
+
+    /* Action Buttons */
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 30px;
+        flex-wrap: wrap;
+    }
+
+    .btn {
+        padding: 12px 25px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-secondary {
+        background: white;
+        color: #667eea;
+        border: 2px solid #667eea;
+    }
+
+    .btn-secondary:hover {
+        background: #f3f4f6;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .analysis-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .score-cards {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .analysis-header h1 {
+            font-size: 1.5rem;
+        }
+
+        .filter-tabs {
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            font-size: 0.85rem;
+            padding: 8px 15px;
+        }
+
+        .answer-row {
+            grid-template-columns: 80px 1fr;
+        }
+
+        .action-buttons {
+            flex-direction: column;
+        }
+
+        .btn {
+            width: 100%;
+        }
+    }
+
+    .scroll-indicator {
+        font-size: 0.75rem;
+        color: #999;
+        text-align: right;
+        margin-top: 5px;
+    }
+</style>
+
+<div class="container-main">
+    <!-- Header -->
+    <div class="analysis-header">
+        <h1>📊 Test Analysis & Review</h1>
+        <p>Detailed review of your test performance with AI-powered insights</p>
+    </div>
+
+    <!-- Main Content -->
+    <div class="analysis-grid">
+        <!-- Score Summary -->
+        <div>
+            <div class="section-header">
+                <div class="section-title">Your Performance</div>
+                <div class="score-cards" id="scoreCards">
+                    <div class="score-card correct">
+                        <div class="score-card-label">✅ Correct</div>
+                        <div class="score-card-value" id="correctCount">0</div>
+                    </div>
+                    <div class="score-card wrong">
+                        <div class="score-card-label">❌ Wrong</div>
+                        <div class="score-card-value" id="wrongCount">0</div>
+                    </div>
+                    <div class="score-card skipped">
+                        <div class="score-card-label">⏭️ Skipped</div>
+                        <div class="score-card-value" id="skippedCount">0</div>
+                    </div>
+                    <div class="score-card accuracy">
+                        <div class="score-card-label">📈 Accuracy</div>
+                        <div class="score-card-value" id="accuracyValue">0%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Bot Review -->
+        <div class="ai-bot-section">
+            <div class="ai-header">
+                <div class="ai-icon">🤖</div>
+                <h3>AI Performance Review</h3>
+            </div>
+            <div class="ai-review loading" id="aiReview">
+                <span>🔄 Generating AI review...</span>
+            </div>
+            <div style="margin-top: 10px; font-size: 0.85rem; color: #999;">
+                💡 Powered by Google Gemini AI
+            </div>
+        </div>
+    </div>
+
+    <!-- Questions Section -->
+    <div class="questions-section">
+        <div class="section-header">
+            <div class="section-title">Detailed Question Review</div>
+            <div class="filter-tabs" id="filterTabs">
+                <button class="tab-btn active" data-filter="all">📋 All Questions</button>
+                <button class="tab-btn" data-filter="correct">✅ Correct (<span id="correctBadge">0</span>)</button>
+                <button class="tab-btn" data-filter="wrong">❌ Wrong (<span id="wrongBadge">0</span>)</button>
+                <button class="tab-btn" data-filter="skipped">⏭️ Skipped (<span id="skippedBadge">0</span>)</button>
+            </div>
+        </div>
+
+        <div class="questions-grid" id="questionsContainer">
+            <div class="empty-state">
+                <div class="empty-state-icon">📂</div>
+                <p>Loading your test analysis...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons">
+        <button class="btn btn-primary" onclick="downloadReport()">
+            <i class="fas fa-download"></i> Download Report
+        </button>
+        <button class="btn btn-secondary" onclick="goBack()">
+            <i class="fas fa-arrow-left"></i> Back to Tests
+        </button>
+    </div>
+</div>
+
+<script>
+    let testData = null;
+    let currentFilter = 'all';
+    const token = localStorage.getItem('token');
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+        loadTestData();
+        setupEventListeners();
+        getAIReview();
+    });
+
+    function setupEventListeners() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                e.target.closest('.tab-btn').classList.add('active');
+                currentFilter = e.target.closest('.tab-btn').dataset.filter;
+                renderQuestions();
+            });
+        });
+    }
+
+    function loadTestData() {
+        const params = new URLSearchParams(window.location.search);
+        const testIndex = params.get('test');
+
+        // Check for token in multiple possible locations
+        const token = localStorage.getItem('token') || 
+                     localStorage.getItem('codequest_token');
+        
+        if (!token) {
+            console.error('No authentication token found');
+            window.location.href = '/';
+            return;
+        }
+
+        const userStr = localStorage.getItem('codequest_user');
+        if (!userStr) {
+            console.error('No user data found in localStorage');
+            showError('User data not found. Please log in again.');
+            setTimeout(() => {
+                window.location.href = '/auth/login';
+            }, 2000);
+            return;
+        }
+
+        try {
+            const user = JSON.parse(userStr);
+            const userID = Object.keys(user)[0];
+            const userData = user[userID];
+
+            if (!userData.attempts || !userData.attempts[testIndex]) {
+                console.error('Test data not found for index:', testIndex);
+                console.log('Available attempts:', userData.attempts ? userData.attempts.length : 0);
+                showError('Test data not found');
+                return;
+            }
+
+            testData = {
+                ...userData.attempts[testIndex],
+                testIndex: testIndex,
+                userID: userID
+            };
+
+            renderStats();
+            renderQuestions();
+        } catch (error) {
+            console.error('Error parsing user data:', error);
+            showError('Error loading test data: ' + error.message);
+        }
+    }
+
+    function renderStats() {
+        if (!testData || !testData.answers) return;
+
+        const answers = testData.answers;
+        let correct = 0, wrong = 0, skipped = 0;
+
+        Object.values(answers).forEach(ans => {
+            // Handle -1 (unanswered), null, or missing values as skipped
+            if (ans === -1 || !ans || typeof ans === 'string') {
+                skipped++;
+            } else if (ans.correct) {
+                correct++;
+            } else {
+                wrong++;
+            }
+        });
+
+        const total = Object.keys(answers).length;
+        const accuracy = total > 0 ? ((correct / total) * 100).toFixed(1) : 0;
+
+        document.getElementById('correctCount').textContent = correct;
+        document.getElementById('wrongCount').textContent = wrong;
+        document.getElementById('skippedCount').textContent = skipped;
+        document.getElementById('accuracyValue').textContent = accuracy + '%';
+        document.getElementById('correctBadge').textContent = correct;
+        document.getElementById('wrongBadge').textContent = wrong;
+        document.getElementById('skippedBadge').textContent = skipped;
+    }
+
+    function renderQuestions() {
+        if (!testData || !testData.answers) return;
+
+        const answers = testData.answers;
+        // Try to get metadata from either localStorage or from testData itself
+        let questionMeta = JSON.parse(localStorage.getItem('testQuestionMeta') || '{}');
+        if (!questionMeta || Object.keys(questionMeta).length === 0) {
+            // If not in localStorage, try to get from testData.question_meta (from server)
+            questionMeta = testData.question_meta || {};
+        }
+        console.log('questionMeta from localStorage or testData:', questionMeta);
+        console.log('answers:', answers);
+        let questions = [];
+
+        Object.entries(answers).forEach(([idx, ans]) => {
+            const index = parseInt(idx);
+            let status = 'skipped';
+            
+            // Handle -1 (unanswered), null, or string values as skipped
+            if (ans === -1 || !ans || typeof ans === 'string') {
+                status = 'skipped';
+                ans = null; // Set to null for consistency
+            } else if (ans.correct) {
+                status = 'correct';
+            } else {
+                status = 'wrong';
+            }
+
+            questions.push({ index, ans, status });
+        });
+
+        // Filter
+        if (currentFilter !== 'all') {
+            questions = questions.filter(q => q.status === currentFilter);
+        }
+
+        if (questions.length === 0) {
+            document.getElementById('questionsContainer').innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">📭</div>
+                    <p>No ${currentFilter} questions found</p>
+                </div>
+            `;
+            return;
+        }
+
+        let html = questions.map(({index, ans, status}) => {
+            if (!ans) {
+                // This is a skipped question - get metadata
+                const meta = questionMeta[index] || {};
+                const question = meta.question || `Question ${index + 1}`;
+                const options = meta.options || [];
+                const correctIndex = meta.correctIndex || 0;
+                
+                return `
+                    <div class="question-card skipped">
+                        <div class="question-header">
+                            <div class="question-num">Question #${index + 1}</div>
+                            <div class="question-status skipped">⏭️ SKIPPED</div>
+                        </div>
+                        <div class="question-meta">
+                            <span class="meta-badge">📚 ${meta.category || 'General'}</span>
+                            <span class="meta-badge">📊 ${meta.difficulty || 'Basic'}</span>
+                        </div>
+                        <div class="question-text">
+                            ${question}
+                        </div>
+                        ${options.length > 0 ? `
+                            <div class="options-list">
+                                ${options.map((opt, idx) => `
+                                    <div class="option-item ${idx === correctIndex ? 'correct' : ''}">
+                                        <span class="option-letter">${String.fromCharCode(65 + idx)}</span>
+                                        <span class="option-text">${opt}</span>
+                                        ${idx === correctIndex ? '<span class="option-badge">✓ Correct</span>' : ''}
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+                        <div class="explanation">
+                            <strong>💡 What You Missed:</strong> This question was not attempted. The correct answer is option ${String.fromCharCode(65 + correctIndex)} (${options[correctIndex] || 'N/A'}).
+                        </div>
+                    </div>
+                `;
+            }
+
+            const statusClass = ans.correct ? 'correct' : 'wrong';
+            const statusText = ans.correct ? '✅ CORRECT' : '❌ WRONG';
+
+            return `
+                <div class="question-card ${statusClass}">
+                    <div class="question-header">
+                        <div class="question-num">Question #${index + 1}</div>
+                        <div class="question-status ${statusClass}">${statusText}</div>
+                    </div>
+                    <div class="question-meta">
+                        <span class="meta-badge">📚 ${ans.category || 'General'}</span>
+                        <span class="meta-badge">📊 ${ans.difficulty || 'Basic'}</span>
+                    </div>
+                    <div class="question-text">
+                        ${ans.question || 'Question text not available'}
+                    </div>
+                    <div class="answer-details">
+                        <div class="answer-row">
+                            <span class="answer-label">Your Answer:</span>
+                            <span class="answer-value ${typeof ans.selected === 'number' ? statusClass : 'wrong'}">
+                                ${typeof ans.selected === 'number' ? (ans.options ? ans.options[ans.selected] : 'Option ' + (ans.selected + 1)) : 'Not answered'}
+                            </span>
+                        </div>
+                        <div class="answer-row">
+                            <span class="answer-label">Correct Answer:</span>
+                            <span class="answer-value correct">
+                                ${ans.options ? ans.options[ans.correct_index] : 'Option ' + (ans.correct_index + 1)}
+                            </span>
+                        </div>
+                    </div>
+                    ${ans.correct ? '' : `
+                        <div class="explanation">
+                            💡 <strong>Explanation:</strong> You selected the wrong option. The correct answer is option ${String.fromCharCode(65 + ans.correct_index)} (${ans.options ? ans.options[ans.correct_index] : 'Option ' + (ans.correct_index + 1)}).
+                        </div>
+                    `}
+                </div>
+            `;
+        }).join('');
+
+        document.getElementById('questionsContainer').innerHTML = html;
+    }
+
+    async function getAIReview() {
+        if (!testData || !token) return;
+
+        try {
+            const answers = testData.answers;
+            
+            // Analyze performance by category and difficulty
+            let categoryAnalysis = {};
+            let difficultyAnalysis = {};
+            let correctCount = 0, wrongCount = 0, skippedCount = 0;
+            let wrongAnswers = [];
+            let correctAnswers = [];
+            let skippedQuestions = [];
+
+            Object.entries(answers).forEach(([idx, ans]) => {
+                // Handle -1 (unanswered), null, or string values as skipped
+                if (ans === -1 || !ans || typeof ans === 'string') {
+                    skippedCount++;
+                    if (ans && ans.question) {
+                        skippedQuestions.push(ans.question);
+                    }
+                } else if (ans.correct) {
+                    correctCount++;
+                    correctAnswers.push({
+                        question: ans.question,
+                        category: ans.category || 'General',
+                        difficulty: ans.difficulty || 'basic'
+                    });
+                    
+                    // Track by category
+                    if (!categoryAnalysis[ans.category]) {
+                        categoryAnalysis[ans.category] = { correct: 0, wrong: 0, skipped: 0 };
+                    }
+                    categoryAnalysis[ans.category].correct++;
+                    
+                    // Track by difficulty
+                    if (!difficultyAnalysis[ans.difficulty]) {
+                        difficultyAnalysis[ans.difficulty] = { correct: 0, wrong: 0, skipped: 0 };
+                    }
+                    difficultyAnalysis[ans.difficulty].correct++;
+                } else {
+                    wrongCount++;
+                    wrongAnswers.push({
+                        question: ans.question,
+                        category: ans.category || 'General',
+                        difficulty: ans.difficulty || 'basic',
+                        userAnswer: ans.selected,
+                        correctAnswer: ans.correct_index,
+                        options: ans.options || []
+                    });
+                    
+                    // Track by category
+                    if (!categoryAnalysis[ans.category]) {
+                        categoryAnalysis[ans.category] = { correct: 0, wrong: 0, skipped: 0 };
+                    }
+                    categoryAnalysis[ans.category].wrong++;
+                    
+                    // Track by difficulty
+                    if (!difficultyAnalysis[ans.difficulty]) {
+                        difficultyAnalysis[ans.difficulty] = { correct: 0, wrong: 0, skipped: 0 };
+                    }
+                    difficultyAnalysis[ans.difficulty].wrong++;
+                }
+            });
+
+            // Calculate strong and weak topics
+            let strongTopics = [];
+            let weakTopics = [];
+            
+            Object.entries(categoryAnalysis).forEach(([category, stats]) => {
+                const total = stats.correct + stats.wrong;
+                if (total > 0) {
+                    const accuracy = (stats.correct / total) * 100;
+                    if (accuracy >= 80) {
+                        strongTopics.push(`${category} (${accuracy.toFixed(0)}%)`);
+                    } else if (accuracy < 50) {
+                        weakTopics.push(`${category} (${accuracy.toFixed(0)}%)`);
+                    }
+                }
+            });
+
+            const total = Object.keys(answers).length;
+            const accuracy = ((correctCount / total) * 100).toFixed(1);
+
+            // Build comprehensive prompt for AI
+            const prompt = `
+COMPREHENSIVE USER PERFORMANCE ANALYSIS
+
+=== OVERALL PERFORMANCE ===
+Total Questions: ${total}
+Correct Answers: ${correctCount} (${accuracy}%)
+Wrong Answers: ${wrongCount}
+Skipped Questions: ${skippedCount}
+
+=== CATEGORY-WISE BREAKDOWN ===
+${Object.entries(categoryAnalysis).map(([cat, stats]) => {
+    const total = stats.correct + stats.wrong;
+    const acc = total > 0 ? ((stats.correct / total) * 100).toFixed(0) : 0;
+    return `${cat}: ${stats.correct}/${total} correct (${acc}%)`;
+}).join('\n')}
+
+=== DIFFICULTY-WISE BREAKDOWN ===
+${Object.entries(difficultyAnalysis).map(([diff, stats]) => {
+    const total = stats.correct + stats.wrong;
+    const acc = total > 0 ? ((stats.correct / total) * 100).toFixed(0) : 0;
+    return `${diff}: ${stats.correct}/${total} correct (${acc}%)`;
+}).join('\n')}
+
+=== STRONG TOPICS (>80% accuracy) ===
+${strongTopics.length > 0 ? strongTopics.join(', ') : 'Areas still being developed'}
+
+=== WEAK TOPICS (<50% accuracy) ===
+${weakTopics.length > 0 ? weakTopics.join(', ') : 'All topics performing well!'}
+
+=== COMMON MISTAKES ===
+${wrongAnswers.slice(0, 3).map(a => `• ${a.question.substring(0, 80)}... (${a.category})`).join('\n')}
+
+Based on this comprehensive analysis, please provide a detailed performance review with:
+
+1. **OVERALL ASSESSMENT**: Give 2-3 sentences about the user's performance level
+2. **STRENGTHS**: List 2-3 specific strong topics/areas where they excel
+3. **AREAS FOR IMPROVEMENT**: List 2-3 specific weak topics that need focus
+4. **PERSONALIZED RECOMMENDATIONS**: Give 4-5 specific, actionable steps to improve weak areas
+5. **NEXT STEPS**: Suggest which topics to practice next
+
+Format the response with clear headers and bullet points. Be encouraging but specific!
+            `;
+
+            console.log('Sending AI Review Prompt with comprehensive data');
+            
+            const response = await fetch('/api/ai-suggestions', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
+                body: JSON.stringify({ prompt })
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                document.getElementById('aiReview').innerHTML = `
+                    <div style="text-align: left; line-height: 1.8; font-size: 0.95rem;">
+                        ${data.response.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/•/g, '▸')}
+                    </div>
+                `;
+                document.getElementById('aiReview').classList.remove('loading');
+            } else {
+                throw new Error(data.message);
+            }
+        } catch (error) {
+            console.error('AI Review Error:', error);
+            document.getElementById('aiReview').innerHTML = `
+                <p style="color: #d9534f;">Unable to generate AI review. Try again later.</p>
+            `;
+            document.getElementById('aiReview').classList.add('error');
+            document.getElementById('aiReview').classList.remove('loading');
+        }
+    }
+
+    function downloadReport() {
+        alert('📥 Download feature coming soon! PDF report will include all questions, answers, and AI insights.');
+    }
+
+    function goBack() {
+        window.history.back();
+    }
+
+    function showError(msg) {
+        document.getElementById('questionsContainer').innerHTML = `
+            <div class="empty-state" style="color: #d9534f;">
+                <div class="empty-state-icon">⚠️</div>
+                <p>${msg}</p>
+            </div>
+        `;
+    }
+</script>
+
+{% endblock %}

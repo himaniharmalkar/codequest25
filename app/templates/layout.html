@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block navbar %}
+{% include "_navbar.html" %}
+{% endblock %}
+
+{% block footer %}
+{% include "_footer.html" %}
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+<script>
+    // Update navigation based on authentication status
+    document.addEventListener('DOMContentLoaded', function() {
+        const authButtons = document.getElementById('auth-buttons');
+        const token = localStorage.getItem('codequest_token');
+        const user = localStorage.getItem('codequest_user');
+        
+        if (token && user) {
+            const userData = JSON.parse(user);
+            const displayName = userData.fullname || userData.username || 'User';
+            authButtons.innerHTML = `
+                <div class="dropdown">
+                    <button class="btn btn-outline-primary dropdown-toggle rounded-pill px-4 me-2" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-user me-1"></i>Welcome, ${displayName}
+                    </button>
+                    <ul class="dropdown-menu" aria-labelledby="userDropdown">
+                        <li><a class="dropdown-item" href="#" onclick="showProfile()"><i class="fas fa-user me-2"></i>Profile</a></li>
+                        <li><a class="dropdown-item" href="#" onclick="logout()"><i class="fas fa-sign-out-alt me-2"></i>Logout</a></li>
+                    </ul>
+                </div>
+            `;
+        }
+    });
+    
+    function showProfile() {
+        const user = JSON.parse(localStorage.getItem('codequest_user'));
+        const displayName = user.fullname || user.username || 'User';
+        const email = user.email || 'No email';
+        alert('Profile: ' + displayName + ' (' + email + ')');
+    }
+    
+    function logout() {
+        localStorage.removeItem('codequest_token');
+        localStorage.removeItem('codequest_user');
+        localStorage.removeItem('codeQuestJavaProgress');
+        window.location.reload();
+    }
+</script>
+{% endblock %}

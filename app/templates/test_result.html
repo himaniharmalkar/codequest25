@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Test Result | Code Quest{% endblock %}
+
+{% block body_content %}
+<script>
+    // Redirect to new analysis page
+    const params = new URLSearchParams(window.location.search);
+    const testIndex = params.get('test') || '0';
+    window.location.href = '/test-analysis?test=' + testIndex;
+</script>
+
+<div style="text-align: center; padding: 50px; font-family: Arial, sans-serif;">
+    <p>🔄 Redirecting to your test analysis...</p>
+</div>
+{% endblock %}

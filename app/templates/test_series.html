@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block content %}
+<section id="featured-test-series" class="container mt-5">
+    <h2 class="text-center mb-4" style="color: #333; font-size: 2rem;">Available Test Series</h2>
+    
+    <div class="test-series-grid">
+        <!-- Python Test Card -->
+        <div class="custom-card">
+            <img src="{{ url_for('static', filename='images/hitesh-choudhary-D9Zow2REm8U-unsplash.jpg') }}"
+                 class="card-image"
+                 alt="Python Test Series" />
+            <div class="card-content">
+                <h6 class="category">Python Programming</h6>
+                <h5 class="card-title">Python Mastery Test</h5>
+                <p class="card-description">
+                    Master Python with our comprehensive assessment, perfect for both beginners
+                    and advanced programmers.
+                </p>
+                <div class="card-footer">
+                    <div class="rating">
+                        <span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                        <span class="rating-count">(4.8 based on 120)</span>
+                    </div>
+                    <div class="price">Free</div>
+                </div>
+                <a href="{{ url_for('level_selection', test_type='python') }}" 
+                   class="custom-button">Start Test</a>
+            </div>
+        </div>
+
+        <!-- Java Test Card -->
+        <div class="custom-card">
+            <img src="{{ url_for('static', filename='images/caspar-camille-rubin-fPkvU7RDmCo-unsplash.jpg') }}"
+                 class="card-image"
+                 alt="Java Test Series" />
+            <div class="card-content">
+                <h6 class="category">Java Programming</h6>
+                <h5 class="card-title">Java Expertise Test</h5>
+                <p class="card-description">
+                    Challenge yourself with our Java programming assessment, covering
+                    core concepts and advanced topics.
+                </p>
+                <div class="card-footer">
+                    <div class="rating">
+                        <span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                        <span class="rating-count">(4.5 based on 100)</span>
+                    </div>
+                    <div class="price">Free</div>
+                </div>
+                <a href="{{ url_for('level_selection', test_type='java') }}"
+                   class="custom-button">Start Test</a>
+            </div>
+        </div>
+
+        <!-- C++ Test Card -->
+        <div class="custom-card">
+            <img src="{{ url_for('static', filename='images/rahul-mishra-msAJTkXweVk-unsplash.jpg') }}"
+                 class="card-image"
+                 alt="C++ Test Series" />
+            <div class="card-content">
+                <h6 class="category">C++ Programming</h6>
+                <h5 class="card-title">C++ Mastery Test</h5>
+                <p class="card-description">
+                    Evaluate your C++ programming expertise with our comprehensive
+                    assessment designed to test your skills.
+                </p>
+                <div class="card-footer">
+                    <div class="rating">
+                        <span class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                        <span class="rating-count">(4.6 based on 110)</span>
+                    </div>
+                    <div class="price">Free</div>
+                </div>
+                <a href="{{ url_for('level_selection', test_type='cpp') }}"
+                   class="custom-button">Start Test</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

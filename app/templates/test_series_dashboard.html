@@ -1,0 +1,553 @@
+{% extends 'base.html' %}
+{% block title %}Test Series | Code Quest{% endblock %}
+
+{% block body_content %}
+{% include '_navbar.html' %}
+
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    .container-main {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 40px 20px;
+    }
+
+    /* Header Section */
+    .header-section {
+        text-align: center;
+        color: white;
+        margin-bottom: 50px;
+        animation: slideDown 0.6s ease-out;
+    }
+
+    @keyframes slideDown {
+        from {
+            opacity: 0;
+            transform: translateY(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .header-section h1 {
+        font-size: 3rem;
+        font-weight: 700;
+        margin-bottom: 15px;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+
+    .header-section p {
+        font-size: 1.2rem;
+        opacity: 0.9;
+        font-weight: 300;
+    }
+
+    /* Test Series Grid */
+    .test-series-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 30px;
+        margin-bottom: 50px;
+    }
+
+    /* Test Series Card */
+    .test-card {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        transition: all 0.3s ease;
+        animation: fadeInUp 0.6s ease-out;
+        cursor: pointer;
+        position: relative;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .test-card:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+    }
+
+    .test-card-header {
+        padding: 25px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .test-card-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: shine 3s infinite;
+    }
+
+    @keyframes shine {
+        0% { transform: translate(-50%, -50%) rotate(0deg); }
+        100% { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    .test-card-header h2 {
+        font-size: 1.8rem;
+        margin-bottom: 10px;
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .test-card-header .icon {
+        font-size: 2.2rem;
+    }
+
+    .test-card-header p {
+        font-size: 0.95rem;
+        opacity: 0.9;
+        position: relative;
+        z-index: 1;
+    }
+
+    .test-card-body {
+        padding: 25px;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .test-info {
+        display: flex;
+        justify-content: space-around;
+        margin-bottom: 20px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid #e0e7ef;
+    }
+
+    .info-item {
+        text-align: center;
+    }
+
+    .info-label {
+        font-size: 0.85rem;
+        color: #999;
+        font-weight: 600;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+        display: block;
+    }
+
+    .info-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #667eea;
+    }
+
+    .test-description {
+        color: #555;
+        font-size: 0.95rem;
+        line-height: 1.6;
+        margin-bottom: 20px;
+        flex-grow: 1;
+    }
+
+    .difficulty-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+
+    .badge {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .badge-basic {
+        background: #e3f2fd;
+        color: #1976d2;
+    }
+
+    .badge-intermediate {
+        background: #fff3e0;
+        color: #f57c00;
+    }
+
+    .badge-advanced {
+        background: #fce4ec;
+        color: #c2185b;
+    }
+
+    .cta-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: auto;
+    }
+
+    .btn-primary-card {
+        flex: 1;
+        padding: 12px 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        text-align: center;
+        font-size: 0.95rem;
+    }
+
+    .btn-primary-card:hover {
+        transform: scale(1.02);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-secondary-card {
+        flex: 1;
+        padding: 12px 20px;
+        background: #f0f2f5;
+        color: #667eea;
+        border: 2px solid #667eea;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        text-align: center;
+        font-size: 0.95rem;
+    }
+
+    .btn-secondary-card:hover {
+        background: #667eea;
+        color: white;
+    }
+
+    /* Features Section */
+    .features-section {
+        background: white;
+        border-radius: 15px;
+        padding: 40px;
+        margin-bottom: 40px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    }
+
+    .features-section h2 {
+        text-align: center;
+        font-size: 2rem;
+        margin-bottom: 30px;
+        color: #333;
+    }
+
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 25px;
+    }
+
+    .feature-item {
+        text-align: center;
+        padding: 20px;
+    }
+
+    .feature-icon {
+        font-size: 2.5rem;
+        margin-bottom: 15px;
+        color: #667eea;
+    }
+
+    .feature-item h3 {
+        font-size: 1.1rem;
+        margin-bottom: 10px;
+        color: #333;
+    }
+
+    .feature-item p {
+        color: #666;
+        font-size: 0.95rem;
+        line-height: 1.6;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .header-section h1 {
+            font-size: 2rem;
+        }
+
+        .test-series-grid {
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .container-main {
+            padding: 20px 15px;
+        }
+
+        .features-section {
+            padding: 25px;
+        }
+
+        .test-card-header h2 {
+            font-size: 1.4rem;
+        }
+
+        .cta-buttons {
+            flex-direction: column;
+        }
+    }
+
+    /* Login Check Message */
+    .login-message {
+        background: #fff3cd;
+        color: #856404;
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+        text-align: center;
+        border: 1px solid #ffeaa7;
+    }
+</style>
+
+<div class="container-main">
+    <!-- Header -->
+    <div class="header-section">
+        <h1>📚 Test Series</h1>
+        <p>Master the most in-demand programming languages</p>
+    </div>
+
+    <!-- Test Series Cards -->
+    <div class="test-series-grid">
+        <!-- Java Test Series -->
+        <div class="test-card">
+            <div class="test-card-header">
+                <h2>
+                    <span class="icon">☕</span>
+                    Java
+                </h2>
+                <p>Master the enterprise standard language</p>
+            </div>
+            <div class="test-card-body">
+                <div class="test-info">
+                    <div class="info-item">
+                        <span class="info-label">Total Tests</span>
+                        <span class="info-value">15</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Questions</span>
+                        <span class="info-value">150+</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Difficulty</span>
+                        <span class="info-value">3</span>
+                    </div>
+                </div>
+                <p class="test-description">
+                    Comprehensive Java testing with coverage of Object-Oriented Programming, Collections, Streams, Multithreading, and Spring Framework fundamentals.
+                </p>
+                <div class="difficulty-badges">
+                    <span class="badge badge-basic">Basic</span>
+                    <span class="badge badge-intermediate">Intermediate</span>
+                    <span class="badge badge-advanced">Advanced</span>
+                </div>
+                <div class="cta-buttons">
+                    <a href="{{ url_for('level_selection', test_type='java') }}" class="btn-primary-card">
+                        <i class="fas fa-play-circle"></i> Start Test
+                    </a>
+                    <button class="btn-secondary-card" onclick="alert('View details coming soon!')">
+                        <i class="fas fa-info-circle"></i> Details
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Python Test Series -->
+        <div class="test-card">
+            <div class="test-card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <h2>
+                    <span class="icon">🐍</span>
+                    Python
+                </h2>
+                <p>From basics to data science</p>
+            </div>
+            <div class="test-card-body">
+                <div class="test-info">
+                    <div class="info-item">
+                        <span class="info-label">Total Tests</span>
+                        <span class="info-value">12</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Questions</span>
+                        <span class="info-value">120+</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Difficulty</span>
+                        <span class="info-value">3</span>
+                    </div>
+                </div>
+                <p class="test-description">
+                    Python mastery from fundamentals to advanced concepts including Data Structures, Decorators, async/await, and popular frameworks like Django and Flask.
+                </p>
+                <div class="difficulty-badges">
+                    <span class="badge badge-basic">Basic</span>
+                    <span class="badge badge-intermediate">Intermediate</span>
+                    <span class="badge badge-advanced">Advanced</span>
+                </div>
+                <div class="cta-buttons">
+                    <a href="{{ url_for('level_selection', test_type='python') }}" class="btn-primary-card">
+                        <i class="fas fa-play-circle"></i> Start Test
+                    </a>
+                    <button class="btn-secondary-card" onclick="alert('View details coming soon!')">
+                        <i class="fas fa-info-circle"></i> Details
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- C++ Test Series -->
+        <div class="test-card">
+            <div class="test-card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <h2>
+                    <span class="icon">⚙️</span>
+                    C++
+                </h2>
+                <p>System programming and performance</p>
+            </div>
+            <div class="test-card-body">
+                <div class="test-info">
+                    <div class="info-item">
+                        <span class="info-label">Total Tests</span>
+                        <span class="info-value">10</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Questions</span>
+                        <span class="info-value">100+</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Difficulty</span>
+                        <span class="info-value">3</span>
+                    </div>
+                </div>
+                <p class="test-description">
+                    Complete C++ training covering STL, Memory Management, Templates, Modern C++ (C++11/17), and performance optimization techniques.
+                </p>
+                <div class="difficulty-badges">
+                    <span class="badge badge-basic">Basic</span>
+                    <span class="badge badge-intermediate">Intermediate</span>
+                    <span class="badge badge-advanced">Advanced</span>
+                </div>
+                <div class="cta-buttons">
+                    <a href="{{ url_for('level_selection', test_type='cpp') }}" class="btn-primary-card">
+                        <i class="fas fa-play-circle"></i> Start Test
+                    </a>
+                    <button class="btn-secondary-card" onclick="alert('View details coming soon!')">
+                        <i class="fas fa-info-circle"></i> Details
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <div class="features-section">
+        <h2>Why Choose Code Quest?</h2>
+        <div class="features-grid">
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <i class="fas fa-rocket"></i>
+                </div>
+                <h3>AI-Powered Learning</h3>
+                <p>Get personalized recommendations and AI-generated explanations for better understanding</p>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <h3>Real-Time Analytics</h3>
+                <p>Track your progress with detailed performance metrics and improvement suggestions</p>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <i class="fas fa-book"></i>
+                </div>
+                <h3>Comprehensive Curriculum</h3>
+                <p>From basic concepts to advanced topics, all organized systematically</p>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <i class="fas fa-users"></i>
+                </div>
+                <h3>Community Support</h3>
+                <p>Learn from others and discuss solutions with a vibrant community</p>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <i class="fas fa-mobile-alt"></i>
+                </div>
+                <h3>Mobile Friendly</h3>
+                <p>Practice anywhere, anytime with our responsive design</p>
+            </div>
+            <div class="feature-item">
+                <div class="feature-icon">
+                    <i class="fas fa-award"></i>
+                </div>
+                <h3>Certifications</h3>
+                <p>Earn certificates upon completing test series for professional growth</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Check if user is logged in
+    document.addEventListener('DOMContentLoaded', function() {
+        const token = localStorage.getItem('token');
+        // If not logged in, redirect to home/login
+        if (!token) {
+            window.location.href = '{{ url_for("index") }}';
+        }
+    });
+</script>
+
+{% endblock %}

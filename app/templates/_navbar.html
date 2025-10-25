@@ -1,0 +1,110 @@
+<!-- Navigation Bar -->
+<nav class="navbar navbar-expand-lg sticky-top" style="background: #fff; box-shadow: 0 4px 16px rgba(66,85,164,0.08); border-radius: 0 0 18px 18px; padding-top: 0.3rem; padding-bottom: 0.3rem;">
+    <div class="container-fluid" style="padding-top: 0.1rem; padding-bottom: 0.1rem; min-height: 54px;">
+        <a class="navbar-brand d-flex align-items-center" href="{{ url_for('index') }}" style="transition: transform 0.2s;">
+            <img width="32" height="32" src="https://img.icons8.com/ios/50/education.png" alt="education" style="transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.15)'" onmouseout="this.style.transform='scale(1)'">&nbsp;
+            <b style="color: #4255a4; font-size: 1.25rem; letter-spacing: 1px;">Code Quest</b>
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation" style="border: none; background: #ff9f67; border-radius: 8px; padding: 4px 8px;">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center" style="gap: 2px;">
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('index') }}#home" style="color: #4255a4; font-weight: 500; font-size: 1rem; margin-right: 6px; transition: color 0.2s; padding: 0.3rem 0.7rem;">
+                        <i class="fas fa-home me-1"></i>Home
+                    </a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: #4255a4; font-weight: 500; font-size: 1rem; margin-right: 6px; transition: color 0.2s; padding: 0.3rem 0.7rem;">
+                        <i class="fas fa-code me-1"></i>Test Series
+                    </a>
+                    <ul class="dropdown-menu" style="background: #fff; border: 1px solid #e0e7ef; border-radius: 10px; box-shadow: 0 4px 16px rgba(66,85,164,0.08);">
+                        <li><a class="dropdown-item" href="{{ url_for('test_series') }}" style="color: #4255a4; font-weight: 500;">
+                            <i class="fas fa-th-large me-2"></i>View All Series
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{{ url_for('level_selection', test_type='java') }}" style="color: #4255a4; font-weight: 500;">
+                            <i class="fab fa-java me-2 text-warning"></i>Java
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('level_selection', test_type='python') }}" style="color: #4255a4; font-weight: 500;">
+                            <i class="fab fa-python me-2 text-primary"></i>Python
+                        </a></li>
+                        <li><a class="dropdown-item" href="{{ url_for('level_selection', test_type='cpp') }}" style="color: #4255a4; font-weight: 500;">
+                            <i class="fas fa-code me-2 text-info"></i>C++
+                        </a></li>
+                    </ul>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link position-relative" href="{{ url_for('jd_quiz_page') }}" style="color: #4255a4; font-weight: 500; font-size: 1rem; margin-right: 6px; transition: color 0.2s; padding: 0.3rem 0.7rem;">
+                        <i class="fas fa-robot me-1"></i>JD Quiz Generation
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="background: linear-gradient(135deg, #ff6ac1, #ff9f67); font-size: 0.6rem; padding: 2px 6px; margin-left: -10px;">AI</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('dashboard') }}" style="color: #4255a4; font-weight: 500; font-size: 1rem; margin-right: 6px; transition: color 0.2s; padding: 0.3rem 0.7rem;">
+                        <i class="fas fa-chart-line me-1"></i>Dashboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('leaderboard_view') }}" style="color: #4255a4; font-weight: 500; font-size: 1rem; margin-right: 6px; transition: color 0.2s; padding: 0.3rem 0.7rem;">
+                        <i class="fas fa-trophy me-1"></i>Leaderboard
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('index') }}#features" style="color: #4255a4; font-weight: 500; font-size: 1rem; margin-right: 6px; transition: color 0.2s; padding: 0.3rem 0.7rem;">
+                        <i class="fas fa-star me-1"></i>Features
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('index') }}#contact" style="color: #4255a4; font-weight: 500; font-size: 1.08rem; margin-right: 8px; transition: color 0.2s;">
+                        <i class="fas fa-envelope me-1"></i>Contact Us
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('index') }}#faq" style="color: #4255a4; font-weight: 500; font-size: 1.08rem; margin-right: 8px; transition: color 0.2s;">
+                        <i class="fas fa-question-circle me-1"></i>FAQ's
+                    </a>
+                </li>
+                <!-- Profile/Logout section (shown when logged in) -->
+                <li class="nav-item dropdown" id="profileDropdown" style="display: none;">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="color: #4255a4; font-weight: 500; font-size: 1rem; margin-right: 6px; padding: 0.3rem 0.7rem;">
+                        <i class="fas fa-user-circle me-1" style="font-size: 1.3rem;"></i><span id="userNameNav">User</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end" style="background: #fff; border: 1px solid #e0e7ef; border-radius: 10px; box-shadow: 0 4px 16px rgba(66,85,164,0.08);">
+                        <li><a class="dropdown-item" href="{{ url_for('dashboard') }}" style="color: #4255a4; font-weight: 500;">
+                            <i class="fas fa-user me-2"></i>My Profile
+                        </a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="#" onclick="logout()" style="color: #ff6ac1; font-weight: 500;">
+                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                        </a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<script>
+// Check if user is logged in and show profile dropdown
+document.addEventListener('DOMContentLoaded', function() {
+    const token = localStorage.getItem('token');
+    const userName = localStorage.getItem('userName');
+    
+    if (token) {
+        // Show profile dropdown
+        document.getElementById('profileDropdown').style.display = 'block';
+        if (userName) {
+            document.getElementById('userNameNav').textContent = userName.split(' ')[0]; // First name only
+        }
+    }
+});
+
+function logout() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user_id');
+    localStorage.removeItem('userName');
+    window.location.href = '{{ url_for("index") }}';
+}
+</script>

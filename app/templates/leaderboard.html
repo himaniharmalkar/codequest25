@@ -1,0 +1,913 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard | Code Quest{% endblock %}
+
+{% block body_content %}
+{% include '_navbar.html' %}
+
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: #f0f2f5;
+    min-height: 100vh;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  .container-fluid {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 30px 20px;
+  }
+
+  /* Header Section */
+  .leaderboard-hero {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12px;
+    padding: 40px 30px;
+    color: white;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .leaderboard-hero::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -10%;
+    width: 300px;
+    height: 300px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+  }
+
+  .leaderboard-hero h2 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .leaderboard-hero p {
+    font-size: 1.1rem;
+    opacity: 0.95;
+    position: relative;
+    z-index: 1;
+  }
+
+  .trophy-icon {
+    position: absolute;
+    right: 30px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 5rem;
+    opacity: 0.15;
+  }
+
+  /* Card Styling */
+  .enhanced-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e8eef5;
+    overflow: hidden;
+    transition: all 0.3s ease;
+  }
+
+  .enhanced-card:hover {
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  }
+
+  .enhanced-card-header {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    border-bottom: 2px solid #e8eef5;
+    padding: 20px 25px;
+  }
+
+  .enhanced-card-body {
+    padding: 0;
+  }
+
+  /* Filter Section */
+  .filters-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .form-select {
+    border: 2px solid #e8eef5;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: #2c3e50;
+    transition: all 0.3s ease;
+    background: white;
+    min-width: 150px;
+  }
+
+  .form-select:focus {
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    outline: none;
+  }
+
+  .form-select:hover {
+    border-color: #667eea;
+  }
+
+  .refresh-btn {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .refresh-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.35);
+  }
+
+  .refresh-btn:active {
+    transform: translateY(0);
+  }
+
+  /* Table Styling */
+  .leaderboard-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .leaderboard-table thead {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+  }
+
+  .leaderboard-table th {
+    padding: 16px 20px;
+    text-align: left;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 2px solid #e8eef5;
+  }
+
+  .leaderboard-table td {
+    padding: 18px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 0.95rem;
+    color: #2c3e50;
+  }
+
+  .leaderboard-table tbody tr {
+    transition: all 0.2s ease;
+    background: white;
+  }
+
+  .leaderboard-table tbody tr:hover {
+    background: linear-gradient(90deg, #f8f9ff 0%, #ffffff 100%);
+    transform: translateX(5px);
+  }
+
+  /* Rank Styling */
+  .rank-cell {
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
+  .rank-1 {
+    color: #ffd700;
+    text-shadow: 0 2px 4px rgba(255, 215, 0, 0.3);
+  }
+
+  .rank-2 {
+    color: #c0c0c0;
+    text-shadow: 0 2px 4px rgba(192, 192, 192, 0.3);
+  }
+
+  .rank-3 {
+    color: #cd7f32;
+    text-shadow: 0 2px 4px rgba(205, 127, 50, 0.3);
+  }
+
+  .rank-medal {
+    display: inline-block;
+    margin-right: 5px;
+    font-size: 1.3rem;
+  }
+
+  /* User Info */
+  .user-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .user-name {
+    font-weight: 600;
+    color: #2c3e50;
+  }
+
+  .user-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  /* Badge Styling */
+  .achievement-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    box-shadow: 0 2px 6px rgba(102, 126, 234, 0.25);
+    transition: all 0.2s ease;
+  }
+
+  .achievement-badge:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.35);
+  }
+
+  /* Score Badge */
+  .score-display {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .score-excellent {
+    background: linear-gradient(135deg, #5cb85c, #27ae60);
+    color: white;
+  }
+
+  .score-good {
+    background: linear-gradient(135deg, #ffc107, #ff9800);
+    color: #333;
+  }
+
+  .score-average {
+    background: linear-gradient(135deg, #007bff, #0056b3);
+    color: white;
+  }
+
+  /* Time Badge */
+  .time-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    background: #f0fdf4;
+    border-radius: 8px;
+    color: #27ae60;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  /* Side Cards */
+  .side-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e8eef5;
+    overflow: hidden;
+    margin-bottom: 20px;
+    transition: all 0.3s ease;
+  }
+
+  .side-card:hover {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  }
+
+  .side-card-header {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 15px 20px;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .side-card-body {
+    padding: 0;
+  }
+
+  .list-item {
+    padding: 15px 20px;
+    border-bottom: 1px solid #f0f0f0;
+    transition: all 0.2s ease;
+  }
+
+  .list-item:last-child {
+    border-bottom: none;
+  }
+
+  .list-item:hover {
+    background: #f8f9fa;
+  }
+
+  .category-leader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .category-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .category-name {
+    font-weight: 700;
+    color: #667eea;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .leader-name {
+    font-size: 0.85rem;
+    color: #666;
+  }
+
+  .category-score {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  /* Loading State */
+  .loading-container {
+    text-align: center;
+    padding: 60px 20px;
+  }
+
+  .loading-spinner {
+    display: inline-block;
+    width: 50px;
+    height: 50px;
+    border: 4px solid rgba(102, 126, 234, 0.2);
+    border-top-color: #667eea;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes refresh-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .refresh-btn:active .fa-sync-alt {
+    animation: refresh-spin 0.5s linear;
+  }
+
+  /* Empty State */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #7f8c8d;
+  }
+
+  .empty-icon {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    opacity: 0.5;
+  }
+
+  /* Responsive Design */
+  @media (max-width: 1200px) {
+    .leaderboard-hero h2 {
+      font-size: 2rem;
+    }
+    
+    .trophy-icon {
+      font-size: 4rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .container-fluid {
+      padding: 15px 10px;
+    }
+
+    .leaderboard-hero {
+      padding: 25px 20px;
+    }
+
+    .leaderboard-hero h2 {
+      font-size: 1.6rem;
+    }
+
+    .trophy-icon {
+      font-size: 3rem;
+      right: 15px;
+    }
+
+    .filters-container {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .filter-group {
+      width: 100%;
+    }
+
+    .form-select {
+      width: 100%;
+    }
+
+    .refresh-btn {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .leaderboard-table {
+      font-size: 0.85rem;
+    }
+
+    .leaderboard-table th,
+    .leaderboard-table td {
+      padding: 12px 10px;
+    }
+
+    .user-badges {
+      display: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .leaderboard-hero h2 {
+      font-size: 1.3rem;
+    }
+
+    .leaderboard-hero p {
+      font-size: 0.9rem;
+    }
+
+    .leaderboard-table th,
+    .leaderboard-table td {
+      padding: 10px 8px;
+      font-size: 0.8rem;
+    }
+
+    .rank-medal {
+      font-size: 1rem;
+    }
+  }
+</style>
+
+<div class="container-fluid">
+  <!-- Hero Header -->
+  <div class="leaderboard-hero">
+    <div class="trophy-icon">🏆</div>
+    <h2>🏆 Global Leaderboard</h2>
+    <p>Compete with the best programmers worldwide</p>
+  </div>
+
+  <div class="row g-4">
+    <!-- Main Leaderboard Table -->
+    <div class="col-lg-8">
+      <div class="enhanced-card">
+        <div class="enhanced-card-header">
+          <div class="filters-container">
+            <div class="filter-group">
+              <select id="timeRange" class="form-select">
+                <option value="today">Today's Champions</option>
+                <option value="week">This Week's Leaders</option>
+                <option value="all" selected>All-Time Best</option>
+              </select>
+              <select id="category" class="form-select">
+                <option value="all">All Categories</option>
+                <option value="java">Java</option>
+                <option value="python">Python</option>
+                <option value="cpp">C++</option>
+              </select>
+              <select id="sort" class="form-select">
+                <option value="score">By Score</option>
+                <option value="fastest">Fastest Completion</option>
+                <option value="avg_score">Average Score</option>
+              </select>
+            </div>
+            <button id="refreshBtn" class="refresh-btn">
+              <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+          </div>
+        </div>
+        <div class="enhanced-card-body">
+          <div class="table-responsive">
+            <table class="leaderboard-table" id="leaderboardTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>User</th>
+                  <th>Score</th>
+                  <th>Tests</th>
+                  <th>Best Time</th>
+                  <th>Last Active</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="6">
+                    <div class="loading-container">
+                      <div class="loading-spinner"></div>
+                      <p style="margin-top: 15px; color: #666;">Loading leaderboard...</p>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+      <!-- Category Leaders Card -->
+      <div class="side-card">
+        <div class="side-card-header">
+          📊 Category Leaders
+        </div>
+        <div class="side-card-body">
+          <div id="categoryLeaders">
+            <div class="loading-container" style="padding: 30px;">
+              <div class="loading-spinner" style="width: 30px; height: 30px; border-width: 3px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fastest Completions Card -->
+      <div class="side-card">
+        <div class="side-card-header">
+          ⚡ Fastest Completions
+        </div>
+        <div class="side-card-body">
+          <div id="fastestCompletions">
+            <div class="loading-container" style="padding: 30px;">
+              <div class="loading-spinner" style="width: 30px; height: 30px; border-width: 3px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Global variables
+let currentLeaderboard = [];
+let isLoading = false;
+
+// Initialize the leaderboard when page loads
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadLeaderboard();
+  await loadCategoryLeaders();
+  await loadFastestCompletions();
+  
+  // Auto-refresh every 30 seconds
+  setInterval(async () => {
+    if (!isLoading) {
+      await loadLeaderboard();
+    }
+  }, 30000);
+});
+
+// Main leaderboard loading function
+async function loadLeaderboard() {
+  if (isLoading) return;
+  
+  isLoading = true;
+  const timeRange = document.getElementById('timeRange').value;
+  const category = document.getElementById('category').value;
+  const sort = document.getElementById('sort').value;
+  const tbody = document.querySelector('#leaderboardTable tbody');
+  
+  // Show loading state
+  tbody.innerHTML = `
+    <tr>
+      <td colspan="6">
+        <div class="loading-container">
+          <div class="loading-spinner"></div>
+          <p style="margin-top: 15px; color: #666;">Loading leaderboard...</p>
+        </div>
+      </td>
+    </tr>
+  `;
+
+  try {
+    console.log('Loading leaderboard with params:', { timeRange, category, sort });
+    const res = await fetch(`/api/leaderboard?timeRange=${timeRange}&category=${category}&sort=${sort}&limit=50`);
+    console.log('Leaderboard response:', res);
+    const data = await res.json();
+    console.log('Leaderboard data:', data);
+    
+    if (!data.success) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <div class="empty-icon">⚠️</div>
+              <p>Error loading leaderboard: ${data.error || 'Unknown error'}</p>
+            </div>
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    if (data.leaderboard.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <div class="empty-icon">🏆</div>
+              <p>No entries yet. Be the first to compete!</p>
+            </div>
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    // Store current leaderboard
+    currentLeaderboard = data.leaderboard;
+    
+    // Render the leaderboard
+    renderLeaderboard(data.leaderboard);
+
+  } catch (err) {
+    console.error('Error loading leaderboard:', err);
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="6">
+          <div class="empty-state">
+            <div class="empty-icon">❌</div>
+            <p>Failed to load leaderboard. Please try again.</p>
+          </div>
+        </td>
+      </tr>
+    `;
+  } finally {
+    isLoading = false;
+  }
+}
+
+// Render leaderboard table
+function renderLeaderboard(leaderboard) {
+  const tbody = document.querySelector('#leaderboardTable tbody');
+  tbody.innerHTML = '';
+  
+  leaderboard.forEach(entry => {
+    const date = new Date(entry.lastAttemptDate).toLocaleString();
+    const tr = document.createElement('tr');
+    
+    // Determine rank class and medal
+    let rankClass = '';
+    let medal = '';
+    if (entry.rank === 1) {
+      rankClass = 'rank-1';
+      medal = '👑';
+    } else if (entry.rank === 2) {
+      rankClass = 'rank-2';
+      medal = '🥈';
+    } else if (entry.rank === 3) {
+      rankClass = 'rank-3';
+      medal = '🥉';
+    }
+    
+    // Determine score class based on the current sort
+    let scoreClass = 'score-average';
+    let scoreValue = entry.bestScorePercent;
+    let timeValue = entry.bestTimeSeconds;
+    
+    if (document.getElementById('sort').value === 'avg_score' && entry.avgPercentage) {
+      scoreValue = entry.avgPercentage;
+    }
+    
+    if (document.getElementById('sort').value === 'fastest') {
+      scoreValue = entry.fastestPercentage || entry.bestScorePercent;
+      timeValue = entry.fastestTime || entry.bestTimeSeconds;
+    }
+    
+    if (scoreValue >= 80) scoreClass = 'score-excellent';
+    else if (scoreValue >= 60) scoreClass = 'score-good';
+    
+    // Build badge HTML
+    let badgeHtml = '';
+    if (entry.badges && entry.badges.length > 0) {
+      badgeHtml = entry.badges.map(badge => 
+        `<span class="achievement-badge" title="${badge.description || badge.name}">${badge.name}</span>`
+      ).join('');
+    }
+    
+    tr.innerHTML = `
+      <td class="rank-cell ${rankClass}">
+        ${medal ? `<span class="rank-medal">${medal}</span>` : ''}
+        ${entry.rank}
+      </td>
+      <td>
+        <div class="user-info">
+          <span class="user-name">${entry.name}</span>
+          ${badgeHtml ? `<div class="user-badges">${badgeHtml}</div>` : ''}
+        </div>
+      </td>
+      <td><span class="score-display ${scoreClass}">${Math.round(scoreValue)}%</span></td>
+      <td><small style="color: #666;">${entry.testsCount} tests</small></td>
+      <td><span class="time-badge">⚡ ${Math.round(timeValue)}s</span></td>
+      <td><small style="color: #999;">${date}</small></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// Load category leaders
+async function loadCategoryLeaders() {
+  const container = document.getElementById('categoryLeaders');
+  
+  try {
+    console.log('Loading category leaders...');
+    const res = await fetch('/api/leaderboard/category-leaders');
+    console.log('Category leaders response:', res);
+    const data = await res.json();
+    console.log('Category leaders data:', data);
+    
+    container.innerHTML = '';
+    
+    if (data.success && data.categoryLeaders) {
+      const categories = ['java', 'python', 'cpp'];
+      
+      categories.forEach(category => {
+        const leader = data.categoryLeaders[category];
+        if (leader) {
+          let badgeHtml = '';
+          if (leader.badges && leader.badges.length > 0) {
+            badgeHtml = leader.badges.map(badge => 
+              `<span class="achievement-badge" title="${badge.description || badge.name}">${badge.name}</span>`
+            ).join('');
+          }
+          
+          container.innerHTML += `
+            <div class="list-item">
+              <div class="category-leader">
+                <div class="category-info">
+                  <div class="category-name">${category.toUpperCase()}</div>
+                  <div class="leader-name">${leader.name}</div>
+                  ${badgeHtml ? `<div style="margin-top: 5px;">${badgeHtml}</div>` : ''}
+                </div>
+                <div class="category-score">${Math.round(leader.bestScorePercent)}%</div>
+              </div>
+            </div>
+          `;
+        } else {
+          container.innerHTML += `
+            <div class="list-item">
+              <div class="category-leader">
+                <div class="category-info">
+                  <div class="category-name">${category.toUpperCase()}</div>
+                  <div class="leader-name" style="color: #999;">No leader yet</div>
+                </div>
+                <div class="category-score" style="opacity: 0.5;">--</div>
+              </div>
+            </div>
+          `;
+        }
+      });
+    } else {
+      container.innerHTML = `
+        <div class="empty-state" style="padding: 30px;">
+          <p>No category leaders yet</p>
+        </div>
+      `;
+    }
+  } catch (err) {
+    console.error('Error loading category leaders:', err);
+    container.innerHTML = `
+      <div class="empty-state" style="padding: 30px;">
+        <p>Failed to load category leaders</p>
+      </div>
+    `;
+  }
+}
+
+// Load fastest completions
+async function loadFastestCompletions() {
+  const container = document.getElementById('fastestCompletions');
+  
+  try {
+    console.log('Loading fastest completions...');
+    const res = await fetch('/api/leaderboard/fastest-completions?limit=5');
+    console.log('Fastest completions response:', res);
+    const data = await res.json();
+    console.log('Fastest completions data:', data);
+    
+    container.innerHTML = '';
+    
+    if (data.success && data.fastestCompletions && data.fastestCompletions.length > 0) {
+      data.fastestCompletions.forEach(entry => {
+        let badgeHtml = '';
+        if (entry.badges && entry.badges.length > 0) {
+          badgeHtml = entry.badges.map(badge => 
+            `<span class="achievement-badge" title="${badge.description || badge.name}">${badge.name}</span>`
+          ).join('');
+        }
+        
+        container.innerHTML += `
+          <div class="list-item">
+            <div class="category-leader">
+              <div class="category-info">
+                <div class="leader-name" style="font-weight: 600; color: #2c3e50;">${entry.name}</div>
+                ${badgeHtml ? `<div style="margin-top: 5px;">${badgeHtml}</div>` : ''}
+              </div>
+              <div class="time-badge">⚡ ${Math.round(entry.fastestTime)}s</div>
+            </div>
+          </div>
+        `;
+      });
+    } else {
+      container.innerHTML = `
+        <div class="empty-state" style="padding: 30px;">
+          <p>No fastest completions yet</p>
+        </div>
+      `;
+    }
+  } catch (err) {
+    console.error('Error loading fastest completions:', err);
+    container.innerHTML = `
+      <div class="empty-state" style="padding: 30px;">
+        <p>Failed to load fastest completions</p>
+      </div>
+    `;
+  }
+}
+
+
+// Event Listeners
+document.getElementById('refreshBtn').addEventListener('click', async () => {
+  await loadLeaderboard();
+  await loadCategoryLeaders();
+  await loadFastestCompletions();
+});
+
+document.getElementById('timeRange').addEventListener('change', loadLeaderboard);
+document.getElementById('category').addEventListener('change', loadLeaderboard);
+document.getElementById('sort').addEventListener('change', loadLeaderboard);
+
+// Add keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey) {
+    switch(e.key) {
+      case 'r':
+        e.preventDefault();
+        loadLeaderboard();
+        break;
+    }
+  }
+});
+
+// Add tooltip for keyboard shortcuts
+document.addEventListener('DOMContentLoaded', () => {
+  const refreshBtn = document.getElementById('refreshBtn');
+  refreshBtn.title = 'Refresh leaderboard (Ctrl+R)';
+});
+</script>
+{% endblock %}

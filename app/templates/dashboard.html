@@ -1,0 +1,1165 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard | Code Quest{% endblock %}
+
+{% block body_content %}
+{% include '_navbar.html' %}
+
+<!-- Chart.js & HTML2Canvas for reports -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: #f0f2f5;
+    min-height: 100vh;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  #dashboardRoot {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 30px !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    margin-top: 20px;
+    margin-bottom: 30px;
+    max-width: 1400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* Header Styling */
+  .dashboard-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12px;
+    padding: 25px 30px;
+    color: white;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.25);
+  }
+
+  .dashboard-header h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .dashboard-header p {
+    font-size: 1rem;
+    opacity: 0.95;
+    margin: 0;
+  }
+
+  /* Quick Stats Cards */
+  .stat-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    border: 1px solid #e8eef5;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+    border-left: 4px solid;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 16px rgba(0,0,0,0.08);
+  }
+
+  .stat-card.total-tests {
+    border-left-color: #667eea;
+  }
+
+  .stat-card.avg-score {
+    border-left-color: #5cb85c;
+  }
+
+  .stat-card.best-score {
+    border-left-color: #007bff;
+  }
+
+  .stat-card.most-attempted {
+    border-left-color: #ffc107;
+  }
+
+  .stat-card .card-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #999;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 12px;
+  }
+
+  .stat-card .card-value {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 5px;
+  }
+
+  .stat-card .card-unit {
+    font-size: 0.8rem;
+    color: #bbb;
+    font-weight: 500;
+  }
+
+  /* Chart Cards */
+  .chart-card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px;
+    border: 1px solid #e8eef5;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    transition: all 0.3s ease;
+    min-height: 350px;
+  }
+
+  .chart-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+
+  .chart-card-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+  }
+
+  .chart-card-title::before {
+    content: '';
+    width: 3px;
+    height: 20px;
+    background: linear-gradient(180deg, #667eea, #764ba2);
+    border-radius: 2px;
+    margin-right: 10px;
+  }
+
+  /* Topic Panels */
+  .topic-panel {
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border: 1px solid #e8eef5;
+  }
+
+  .topic-header {
+    padding: 12px 20px;
+    color: white;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+
+  .topic-header.weak {
+    background: linear-gradient(90deg, #d9534f, #e74c3c);
+  }
+
+  .topic-header.strong {
+    background: linear-gradient(90deg, #5cb85c, #27ae60);
+  }
+
+  .topic-content {
+    padding: 15px;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .topic-item {
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .topic-item:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .topic-name {
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.95rem;
+  }
+
+  .topic-accuracy {
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .accuracy-bar {
+    height: 6px;
+    background: #e9ecef;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+
+  .accuracy-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+  }
+
+  /* Resources Section */
+  .resources-header {
+    background: linear-gradient(90deg, #00bcd4, #0097a7);
+    color: white;
+    padding: 12px 20px;
+    font-weight: 700;
+    border-radius: 10px 10px 0 0;
+    font-size: 1rem;
+  }
+
+  .resources-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    padding: 15px;
+    background: white;
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border: 1px solid #e8eef5;
+    border-top: none;
+  }
+
+  .resource-card {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+    transition: all 0.3s ease;
+    border: 1px solid #e8eef5;
+  }
+
+  .resource-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    background: #f0f2f5;
+  }
+
+  .resource-title {
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+  }
+
+  .resource-channel {
+    font-size: 0.8rem;
+    color: #999;
+    margin-bottom: 8px;
+  }
+
+  .btn-resource {
+    background: #667eea;
+    color: white;
+    border: none;
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn-resource:hover {
+    background: #764ba2;
+    transform: scale(1.05);
+    color: white;
+  }
+
+  /* Attempts Table */
+  .attempts-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    border: 1px solid #e8eef5;
+  }
+
+  .attempts-table thead {
+    background: #f8f9fa;
+    border-bottom: 2px solid #e8eef5;
+  }
+
+  .attempts-table th {
+    padding: 12px 15px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #666;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .attempts-table td {
+    padding: 12px 15px;
+    border-bottom: 1px solid #f0f0f0;
+    font-size: 0.95rem;
+  }
+
+  .attempts-table tbody tr {
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .attempts-table tbody tr:hover {
+    background: #f8f9fa;
+  }
+
+  .score-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: white;
+  }
+
+  .score-badge.red {
+    background: #d9534f;
+  }
+
+  .score-badge.yellow {
+    background: #f0ad4e;
+    color: #333;
+  }
+
+  .score-badge.green {
+    background: #5cb85c;
+  }
+
+  /* Action Buttons */
+  .action-buttons {
+    display: flex;
+    gap: 10px;
+    margin-top: 25px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn-action {
+    padding: 10px 24px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 0.95rem;
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .btn-primary-action {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+  }
+
+  .btn-primary-action:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(102, 126, 234, 0.35);
+    color: white;
+  }
+
+  .btn-secondary-action {
+    background: white;
+    color: #667eea;
+    border: 2px solid #667eea;
+  }
+
+  .btn-secondary-action:hover {
+    background: #667eea;
+    color: white;
+    transform: translateY(-2px);
+  }
+
+  /* Loading State */
+  .loading-spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(102, 126, 234, 0.2);
+    border-top-color: #667eea;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Empty State */
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: #7f8c8d;
+  }
+
+  .empty-state-icon {
+    font-size: 3rem;
+    margin-bottom: 15px;
+  }
+
+  /* Animations */
+  @keyframes slideDown {
+    from {
+      opacity: 0;
+      transform: translateY(-20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .fade-in {
+    animation: fadeIn 0.5s ease-out;
+  }
+
+  /* Responsive Design */
+  @media (max-width: 1200px) {
+    .stat-card {
+      padding: 15px;
+    }
+
+    .stat-card .card-value {
+      font-size: 1.8rem;
+    }
+  }
+
+  @media (max-width: 768px) {
+    #dashboardRoot {
+      padding: 15px !important;
+    }
+
+    .dashboard-header {
+      padding: 15px 20px;
+      margin-bottom: 20px;
+    }
+
+    .dashboard-header h1 {
+      font-size: 1.6rem;
+    }
+
+    .stat-card {
+      padding: 12px;
+    }
+
+    .stat-card .card-value {
+      font-size: 1.5rem;
+    }
+
+    .chart-card {
+      min-height: 250px;
+    }
+
+    .resources-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .action-buttons {
+      flex-direction: column;
+    }
+
+    .btn-action {
+      width: 100%;
+    }
+
+    .attempts-table {
+      font-size: 0.8rem;
+    }
+
+    .attempts-table th,
+    .attempts-table td {
+      padding: 8px 10px;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .dashboard-header h1 {
+      font-size: 1.3rem;
+    }
+
+    .stat-card .card-value {
+      font-size: 1.3rem;
+    }
+
+    .chart-card-title {
+      font-size: 0.95rem;
+    }
+
+    .resources-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+
+<div id="dashboardRoot">
+  <!-- Header Section -->
+  <div class="dashboard-header">
+    <h1>📊 Your Learning Dashboard</h1>
+    <p id="welcomeText">Loading your profile…</p>
+  </div>
+
+  <!-- Quick Stats Row -->
+  <div class="row g-3 mb-5">
+    <div class="col-lg-3 col-md-6">
+      <div class="stat-card total-tests">
+        <div class="card-body text-center">
+          <h5 class="card-title">Total Tests</h5>
+          <div class="card-value" id="totalTests">—</div>
+          <span class="card-unit">taken</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+      <div class="stat-card avg-score">
+        <div class="card-body text-center">
+          <h5 class="card-title">Average Score</h5>
+          <div class="card-value" id="avgScore">—</div>
+          <span class="card-unit">%</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+      <div class="stat-card best-score">
+        <div class="card-body text-center">
+          <h5 class="card-title">Best Score</h5>
+          <div class="card-value" id="bestScore">—</div>
+          <span class="card-unit">%</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-3 col-md-6">
+      <div class="stat-card most-attempted">
+        <div class="card-body text-center">
+          <h5 class="card-title">Most Attempted</h5>
+          <div class="card-value" id="mostAttempted">—</div>
+          <span class="card-unit">language</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts Section -->
+  <div class="row g-4 mb-5">
+    <div class="col-lg-6">
+      <div class="chart-card">
+        <h5 class="chart-card-title">Performance Over Time</h5>
+        <canvas id="performanceChart" style="position: relative; height: 250px;"></canvas>
+        <p class="text-muted text-center mt-2" id="perfEmptyMsg" style="display:none;">No category data</p>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="chart-card">
+        <h5 class="chart-card-title">Category Accuracy</h5>
+        <canvas id="categoryChart" style="position: relative; height: 250px;"></canvas>
+        <p class="text-muted text-center mt-2" id="catEmptyMsg" style="display:none;">No category data</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4 mb-5">
+    <div class="col-lg-6">
+      <div class="chart-card">
+        <h5 class="chart-card-title">Difficulty Distribution</h5>
+        <canvas id="difficultyChart" style="position: relative; height: 250px;"></canvas>
+        <p class="text-muted text-center mt-2" id="diffEmptyMsg" style="display:none;">No difficulty data</p>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="chart-card">
+        <h5 class="chart-card-title">Overall Accuracy</h5>
+        <canvas id="accuracyChart" style="position: relative; height: 250px;"></canvas>
+        <p class="text-muted text-center mt-2" id="accEmptyMsg" style="display:none;">No accuracy data</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weak vs Strong Topics -->
+  <div class="row g-4 mb-5">
+    <div class="col-lg-6">
+      <div class="topic-panel">
+        <div class="topic-header weak">
+          🔴 Weak Topics (< 60% accuracy)
+        </div>
+        <div class="topic-content" id="weakTopicsContainer">
+          <div class="empty-state">
+            <p>Great! No weak topics identified.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="topic-panel">
+        <div class="topic-header strong">
+          🟢 Strong Topics (> 75% accuracy)
+        </div>
+        <div class="topic-content" id="strongTopicsContainer">
+          <div class="empty-state">
+            <p>Keep practicing to build strong topics!</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Learning Resources Section -->
+  <div class="mb-5">
+    <div class="resources-header">
+      📚 Recommended Learning Resources
+    </div>
+    <div class="resources-grid" id="resourcesContainer">
+      <div class="empty-state">
+        <p>Loading resources...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Attempts Section -->
+  <div class="mb-5">
+    <div style="background: white; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.08); overflow: hidden;">
+      <div style="background: linear-gradient(90deg, #667eea, #764ba2); color: white; padding: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+        <h5 style="margin: 0; font-weight: 700; font-size: 1.2rem;">📋 Recent Test Attempts</h5>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button id="downloadLatestBtn" class="btn-action btn-primary-action" style="padding: 8px 15px; font-size: 0.9rem;" disabled>📥 Download Report</button>
+          <a class="btn-action btn-secondary-action" href="{{ url_for('test_series') }}" style="padding: 8px 15px; font-size: 0.9rem;">🧪 Take Another Test</a>
+        </div>
+      </div>
+      <div style="padding: 20px; overflow-x: auto;" id="attemptsTableWrapper">
+        <p class="text-muted">Loading attempts…</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let performanceChartInstance = null;
+let categoryChartInstance = null;
+let difficultyChartInstance = null;
+let accuracyChartInstance = null;
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const token = localStorage.getItem('codequest_token');
+  if (!token) {
+    console.warn('No token found, redirecting to login');
+    window.location.href = '/auth/login';
+    return;
+  }
+
+  try {
+    console.log('Loading dashboard data...');
+    
+    // Fetch profile
+    const profileRes = await fetch('/auth/profile', {
+      method: 'GET',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}` 
+      }
+    });
+    
+    if (!profileRes.ok) throw new Error('Failed to load profile');
+    const profileData = await profileRes.json();
+    if (!profileData.success) throw new Error(profileData.message || 'Profile load failed');
+    
+    const user = profileData.user || {};
+    document.getElementById('welcomeText').textContent = `Welcome back${user.fullname ? ', ' + user.fullname : ''}!`;
+    
+    // Fetch analytics
+    const analyticsRes = await fetch('/api/analytics', {
+      method: 'GET',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}` 
+      }
+    });
+    
+    if (!analyticsRes.ok) throw new Error('Failed to load analytics');
+    const analyticsData = await analyticsRes.json();
+    if (!analyticsData.success) throw new Error(analyticsData.message || 'Analytics load failed');
+    
+    console.log('Analytics data:', analyticsData);
+    
+    // Update Quick Stats
+    updateQuickStats(analyticsData.statistics);
+    
+    // Draw Charts
+    drawPerformanceChart(user.attempts || []);
+    drawCategoryChart(analyticsData.performance.category_stats);
+    drawDifficultyChart(analyticsData.performance.difficulty_stats);
+    drawAccuracyChart(analyticsData.performance.overall_accuracy);
+    
+    // Display Topics
+    displayTopics(analyticsData.performance);
+    
+    // Display Resources
+    displayResources(analyticsData.resources);
+    
+    // Display Attempts Table
+    displayAttemptsTable(user.attempts || []);
+    
+    // Download button
+    if ((user.attempts || []).length > 0) {
+      const dlBtn = document.getElementById('downloadLatestBtn');
+      dlBtn.disabled = false;
+      dlBtn.onclick = () => downloadLatest(user.attempts[0]);
+    }
+    
+  } catch (e) {
+    console.error('Dashboard error:', e);
+    document.getElementById('dashboardRoot').innerHTML = `
+      <div class="alert alert-warning m-4">
+        <strong>Error:</strong> ${e.message || 'Unable to load dashboard'}
+        <br><a href="/auth/login" class="alert-link">Back to login</a>
+      </div>`;
+  }
+});
+
+function updateQuickStats(stats) {
+  document.getElementById('totalTests').textContent = stats.total_attempts;
+  document.getElementById('avgScore').textContent = stats.average_score.toFixed(1);
+  document.getElementById('bestScore').textContent = stats.best_score.toFixed(1);
+  document.getElementById('mostAttempted').textContent = stats.most_attempted_type;
+}
+
+function drawPerformanceChart(attempts) {
+  if (attempts.length === 0) {
+    document.getElementById('performanceChart').parentElement.innerHTML = '<p class="text-muted">No attempt data yet</p>';
+    return;
+  }
+  
+  const sortedAttempts = attempts.slice().reverse();
+  const ctx = document.getElementById('performanceChart').getContext('2d');
+  
+  if (performanceChartInstance) performanceChartInstance.destroy();
+  
+  performanceChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: sortedAttempts.map((a, i) => `Test ${sortedAttempts.length - i}`),
+      datasets: [{
+        label: 'Percentage Score',
+        data: sortedAttempts.map(a => a.percentage),
+        borderColor: '#4255a4',
+        backgroundColor: 'rgba(66, 85, 164, 0.1)',
+        borderWidth: 2,
+        tension: 0.4,
+        fill: true,
+        pointRadius: 5,
+        pointBackgroundColor: '#4255a4'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: true }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          max: 100,
+          title: { display: true, text: 'Score (%)' }
+        }
+      }
+    }
+  });
+}
+
+function drawCategoryChart(categoryStats) {
+  if (!categoryStats || Object.keys(categoryStats).length === 0) {
+    document.getElementById('categoryChart').parentElement.innerHTML = '<p class="text-muted">No category data</p>';
+    return;
+  }
+  
+  const categories = Object.keys(categoryStats);
+  const accuracies = categories.map(c => categoryStats[c].accuracy);
+  const ctx = document.getElementById('categoryChart').getContext('2d');
+  
+  if (categoryChartInstance) categoryChartInstance.destroy();
+  
+  const colors = accuracies.map(a => a < 60 ? '#dc3545' : (a < 75 ? '#ffc107' : '#28a745'));
+  
+  categoryChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: categories,
+      datasets: [{
+        label: 'Accuracy (%)',
+        data: accuracies,
+        backgroundColor: colors,
+        borderColor: colors.map(c => c.replace('0.5', '')),
+        borderWidth: 1
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, max: 100 }
+      }
+    }
+  });
+}
+
+function drawDifficultyChart(difficultyStats) {
+  if (!difficultyStats || Object.keys(difficultyStats).length === 0) {
+    document.getElementById('difficultyChart').parentElement.innerHTML = '<p class="text-muted">No difficulty data</p>';
+    return;
+  }
+  
+  const difficulties = Object.keys(difficultyStats);
+  const accuracies = difficulties.map(d => difficultyStats[d].accuracy);
+  const ctx = document.getElementById('difficultyChart').getContext('2d');
+  
+  if (difficultyChartInstance) difficultyChartInstance.destroy();
+  
+  const colors = ['#ff6b6b', '#ffa500', '#28a745'];
+  
+  difficultyChartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: difficulties.map(d => `${d[0].toUpperCase() + d.slice(1)} (${difficultyStats[d].accuracy.toFixed(1)}%)`),
+      datasets: [{
+        data: accuracies,
+        backgroundColor: colors,
+        borderColor: '#fff',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom' }
+      }
+    }
+  });
+}
+
+function drawAccuracyChart(overallAccuracy) {
+  const ctx = document.getElementById('accuracyChart').getContext('2d');
+  
+  if (accuracyChartInstance) accuracyChartInstance.destroy();
+  
+  const color = overallAccuracy < 60 ? '#dc3545' : (overallAccuracy < 75 ? '#ffc107' : '#28a745');
+  
+  accuracyChartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [overallAccuracy, 100 - overallAccuracy],
+        backgroundColor: [color, '#e9ecef'],
+        borderColor: '#fff',
+        borderWidth: 2
+      }]
+    },
+    plugins: [
+      {
+        id: 'textCenter',
+        beforeDatasetsDraw(chart) {
+          const { width, height, ctx: chartCtx } = chart;
+          chartCtx.restore();
+          const fontSize = (height / 200).toFixed(2);
+          chartCtx.font = fontSize + 'em sans-serif';
+          chartCtx.textBaseline = 'middle';
+          const text = overallAccuracy.toFixed(1) + '%';
+          const textX = Math.round((width - chartCtx.measureText(text).width) / 2);
+          const textY = height / 2;
+          chartCtx.fillStyle = color;
+          chartCtx.fillText(text, textX, textY);
+          chartCtx.save();
+        }
+      }
+    ]
+  });
+}
+
+function displayTopics(performance) {
+  const weak = performance.weak_topics || [];
+  const strong = performance.strong_topics || [];
+  
+  if (weak.length === 0) {
+    document.getElementById('weakTopicsContainer').innerHTML = '<div class="empty-state"><p>Great! No weak topics identified.</p></div>';
+  } else {
+    document.getElementById('weakTopicsContainer').innerHTML = weak.map(t => `
+      <div class="topic-item">
+        <div class="topic-name">
+          <span>${t.name}</span>
+          <span class="topic-accuracy" style="color: #d9534f;">${t.accuracy}%</span>
+        </div>
+        <div class="accuracy-bar">
+          <div class="accuracy-fill" style="width: ${t.accuracy}%; background: linear-gradient(90deg, #d9534f, #e74c3c);"></div>
+        </div>
+        <small style="color: #7f8c8d;">✓ ${t.correct}/${t.total} correct</small>
+      </div>
+    `).join('');
+  }
+  
+  if (strong.length === 0) {
+    document.getElementById('strongTopicsContainer').innerHTML = '<div class="empty-state"><p>Keep practicing to build strong topics!</p></div>';
+  } else {
+    document.getElementById('strongTopicsContainer').innerHTML = strong.map(t => `
+      <div class="topic-item">
+        <div class="topic-name">
+          <span>${t.name}</span>
+          <span class="topic-accuracy" style="color: #5cb85c;">${t.accuracy}%</span>
+        </div>
+        <div class="accuracy-bar">
+          <div class="accuracy-fill" style="width: ${t.accuracy}%; background: linear-gradient(90deg, #5cb85c, #27ae60);"></div>
+        </div>
+        <small style="color: #7f8c8d;">✓ ${t.correct}/${t.total} correct</small>
+      </div>
+    `).join('');
+  }
+}
+
+function displayResources(resourcesData) {
+  const recs = resourcesData.recommendations || [];
+  
+  if (recs.length === 0) {
+    document.getElementById('resourcesContainer').innerHTML = '<div class="empty-state"><p>No resources to suggest right now. Keep practicing!</p></div>';
+    return;
+  }
+  
+  const resourceCards = [];
+  recs.forEach(rec => {
+    (rec.resources || []).slice(0, 3).forEach(res => {
+      resourceCards.push(`
+        <div class="resource-card">
+          <div class="resource-title">${res.title}</div>
+          <div class="resource-channel">${res.channel}</div>
+          <a href="${res.url}" target="_blank" rel="noopener" class="btn-resource">Watch on YouTube</a>
+        </div>
+      `);
+    });
+  });
+  
+  if (resourceCards.length === 0) {
+    document.getElementById('resourcesContainer').innerHTML = '<div class="empty-state"><p>No resources available</p></div>';
+  } else {
+    document.getElementById('resourcesContainer').innerHTML = resourceCards.join('');
+  }
+}
+
+function displayAttemptsTable(attempts) {
+  if (attempts.length === 0) {
+    document.getElementById('attemptsTableWrapper').innerHTML = '<p class="text-muted">No attempts yet. Take your first test!</p>';
+    return;
+  }
+  
+  const rows = attempts.slice(0, 20).map((a, idx) => {
+    const when = a.timestamp || 'N/A';
+    const test = (a.test_type || '').toUpperCase();
+    const lvl = a.level || 'N/A';
+    const score = `${a.score}/${a.total_questions}`;
+    const pct = a.percentage || 0;
+    const mins = Math.floor((a.time_taken || 0)/60);
+    const secs = (a.time_taken || 0)%60;
+    
+    // Color badge based on percentage
+    let badgeClass = 'red';
+    if (pct >= 75) badgeClass = 'green';
+    else if (pct >= 60) badgeClass = 'yellow';
+    
+    return `<tr onclick="window.location.href='/test_result?test=${idx}'" style="cursor: pointer;">
+      <td><strong>#${attempts.length - idx}</strong></td>
+      <td><strong>${test}</strong></td>
+      <td>${lvl}</td>
+      <td>${score}</td>
+      <td><span class="score-badge ${badgeClass}">${pct}%</span></td>
+      <td>${mins}m ${secs}s</td>
+      <td><small>${when}</small></td>
+    </tr>`;
+  }).join('');
+  
+  document.getElementById('attemptsTableWrapper').innerHTML = `
+    <table class="attempts-table" style="cursor: pointer;">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Test</th>
+          <th>Level</th>
+          <th>Score</th>
+          <th>Accuracy</th>
+          <th>Time</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function downloadLatest(latest) {
+  try {
+    // Convert answers object to array
+    let answersArray = [];
+    const answersData = latest.answers_detail || latest.answers || {};
+    
+    if (Array.isArray(answersData)) {
+      answersArray = answersData;
+    } else if (typeof answersData === 'object') {
+      // Convert object keyed by index to array
+      for (let key in answersData) {
+        const idx = parseInt(key);
+        if (!isNaN(idx) && answersData[key] && typeof answersData[key] === 'object') {
+          answersArray[idx] = answersData[key];
+        }
+      }
+    }
+    
+    // Filter out undefined entries
+    answersArray = answersArray.filter(a => a !== undefined);
+    
+    const correct = answersArray.filter(a => a && a.correct).length;
+    const wrong = answersArray.filter(a => a && !a.correct).length;
+    
+    const html = `
+      <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto;">
+        <!-- Header -->
+        <div style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 30px; border-radius: 10px; margin-bottom: 30px; text-align: center;">
+          <h1 style="margin: 0 0 10px 0; font-size: 28px;">CodeQuest - Test Report</h1>
+          <p style="margin: 0; font-size: 16px; opacity: 0.9;">
+            <strong>${(latest.test_type || '').toUpperCase()}</strong> • ${latest.level} Level
+          </p>
+        </div>
+        
+        <!-- Summary Stats -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; margin-bottom: 30px;">
+          <div style="background: #f0fdf4; border-left: 4px solid #5cb85c; padding: 15px; border-radius: 5px;">
+            <div style="font-size: 12px; color: #666;">Correct Answers</div>
+            <div style="font-size: 24px; font-weight: bold; color: #5cb85c;">${correct}</div>
+          </div>
+          <div style="background: #fef2f2; border-left: 4px solid #d9534f; padding: 15px; border-radius: 5px;">
+            <div style="font-size: 12px; color: #666;">Wrong Answers</div>
+            <div style="font-size: 24px; font-weight: bold; color: #d9534f;">${wrong}</div>
+          </div>
+          <div style="background: #f0f7ff; border-left: 4px solid #007bff; padding: 15px; border-radius: 5px;">
+            <div style="font-size: 12px; color: #666;">Accuracy</div>
+            <div style="font-size: 24px; font-weight: bold; color: #007bff;">${(latest.percentage || 0).toFixed(1)}%</div>
+          </div>
+          <div style="background: #fff9e6; border-left: 4px solid #ffc107; padding: 15px; border-radius: 5px;">
+            <div style="font-size: 12px; color: #666;">Time Taken</div>
+            <div style="font-size: 24px; font-weight: bold; color: #ffc107;">${Math.floor((latest.time_taken || 0)/60)}m</div>
+          </div>
+        </div>
+        
+        <!-- Wrong Answers Section -->
+        ${wrong > 0 ? `
+          <div style="margin-bottom: 30px;">
+            <h2 style="font-size: 18px; margin: 0 0 15px 0; color: #2c3e50; border-bottom: 2px solid #d9534f; padding-bottom: 10px;">❌ Questions You Got Wrong (${wrong})</h2>
+            ${answersArray.filter((a, i) => a && !a.correct).map((a, idx) => `
+              <div style="margin: 15px 0; padding: 15px; border-left: 4px solid #d9534f; background: #fef2f2; border-radius: 5px;">
+                <div style="font-weight: bold; margin-bottom: 8px;">
+                  Q${answersArray.indexOf(a) + 1}. ${a.category || 'General'} <span style="float: right; font-size: 12px; color: #666;">${a.difficulty || 'Basic'}</span>
+                </div>
+                <div style="color: #d9534f; font-weight: bold; margin-bottom: 8px;">❌ INCORRECT</div>
+                <div style="font-size: 13px; color: #555;">
+                  <div>Your answer: <strong>Option ${a.selected + 1}</strong></div>
+                  <div>Correct answer: <strong>Option ${a.correct_index + 1}</strong></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+        
+        <!-- Correct Answers Section -->
+        ${correct > 0 ? `
+          <div style="margin-bottom: 30px;">
+            <h2 style="font-size: 18px; margin: 0 0 15px 0; color: #2c3e50; border-bottom: 2px solid #5cb85c; padding-bottom: 10px;">✅ Questions You Got Right (${correct})</h2>
+            <p style="color: #666; margin-bottom: 15px;">You answered ${correct} questions correctly. Excellent work!</p>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
+              ${answersArray.filter((a, i) => a && a.correct).slice(0, 20).map((a) => `
+                <div style="background: #f0fdf4; padding: 12px; border-radius: 5px; border-left: 3px solid #5cb85c; font-size: 13px;">
+                  <strong>Q${answersArray.indexOf(a) + 1}</strong> - ${a.category || 'General'} (${a.difficulty || 'Basic'})
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+        
+        <!-- Recommendations -->
+        <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; border: 1px solid #e9ecef;">
+          <h2 style="font-size: 16px; margin: 0 0 15px 0; color: #2c3e50;">📚 Recommendations</h2>
+          <ul style="margin: 0; padding-left: 20px;">
+            <li style="margin-bottom: 8px;">Review the topics where you scored below 70%</li>
+            <li style="margin-bottom: 8px;">Practice similar problems to build confidence</li>
+            <li style="margin-bottom: 8px;">Watch recommended YouTube videos for weak topics</li>
+            <li>Take another test to track your progress</li>
+          </ul>
+        </div>
+        
+        <div style="text-align: center; margin-top: 30px; color: #999; font-size: 12px;">
+          <p>Generated on ${new Date().toLocaleString()}</p>
+          <p>CodeQuest Learning Platform</p>
+        </div>
+      </div>
+    `;
+    
+    const element = document.createElement('div');
+    element.innerHTML = html;
+    
+    const opt = {
+      margin: 10,
+      filename: `codequest-report-${(latest.test_type || '').toLowerCase()}-${new Date().toISOString().slice(0,10)}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+    };
+    
+    html2pdf().set(opt).from(element).save();
+  } catch (e) {
+    alert('Failed to generate report: ' + e.message);
+    console.error(e);
+  }
+}
+</script>
+
+<style>
+  .card {
+    border: none;
+  }
+  
+  .card-header {
+    border: none !important;
+    padding: 1rem !important;
+    font-weight: 600;
+  }
+  
+  .progress {
+    background-color: #e9ecef;
+    border-radius: 4px;
+  }
+  
+  canvas {
+    max-height: 300px;
+  }
+</style>
+{% endblock %}

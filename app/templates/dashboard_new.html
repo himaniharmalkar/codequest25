@@ -1,0 +1,921 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard | Code Quest{% endblock %}
+
+{% block body_content %}
+{% include '_navbar.html' %}
+
+<!-- Chart.js & HTML2Canvas for reports -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  .dashboard-wrapper {
+    background: #f8f9fa;
+    min-height: 100vh;
+    padding-top: 20px;
+    padding-bottom: 40px;
+  }
+
+  .dashboard-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 40px 20px;
+    border-radius: 0 0 30px 30px;
+    margin-bottom: 40px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+  }
+
+  .dashboard-header h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .dashboard-header p {
+    font-size: 1.1rem;
+    opacity: 0.9;
+  }
+
+  .stat-card {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    transition: transform 0.3s, box-shadow 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+  }
+
+  .stat-value {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #667eea;
+    line-height: 1;
+  }
+
+  .stat-label {
+    color: #6c757d;
+    font-size: 0.95rem;
+    margin-top: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .stat-icon {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    font-size: 2rem;
+    opacity: 0.1;
+  }
+
+  .chart-card {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    margin-bottom: 30px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+  }
+
+  .chart-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #333;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+  }
+
+  .section-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 30px;
+    margin-top: 40px;
+  }
+
+  .topic-badge {
+    display: inline-block;
+    padding: 12px 20px;
+    border-radius: 25px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-right: 10px;
+    margin-bottom: 10px;
+    min-width: 150px;
+    text-align: center;
+    transition: transform 0.3s;
+  }
+
+  .topic-badge:hover {
+    transform: scale(1.05);
+  }
+
+  .topic-badge.weak {
+    background: #ffe5e5;
+    color: #d9534f;
+    border: 2px solid #d9534f;
+  }
+
+  .topic-badge.strong {
+    background: #e5f5e5;
+    color: #5cb85c;
+    border: 2px solid #5cb85c;
+  }
+
+  .progress-item {
+    margin-bottom: 20px;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+
+  .progress-bar-container {
+    background: #e9ecef;
+    height: 10px;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    transition: width 0.6s ease;
+    border-radius: 10px;
+  }
+
+  .resource-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+    transition: transform 0.3s;
+  }
+
+  .resource-card:hover {
+    transform: translateX(5px);
+  }
+
+  .resource-title {
+    font-weight: 700;
+    margin-bottom: 10px;
+    font-size: 1.05rem;
+  }
+
+  .resource-channel {
+    opacity: 0.9;
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+  }
+
+  .resource-btn {
+    display: inline-block;
+    background: white;
+    color: #667eea;
+    padding: 8px 16px;
+    border-radius: 20px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.85rem;
+    transition: all 0.3s;
+  }
+
+  .resource-btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+  }
+
+  .attempt-table {
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+  }
+
+  .attempt-table table {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+  }
+
+  .attempt-table thead {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+  }
+
+  .attempt-table th {
+    padding: 15px;
+    text-align: left;
+    font-weight: 600;
+  }
+
+  .attempt-table td {
+    padding: 15px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .attempt-table tbody tr:hover {
+    background: #f8f9fa;
+  }
+
+  .score-badge {
+    display: inline-block;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .score-bad {
+    background: #ffe5e5;
+    color: #d9534f;
+  }
+
+  .score-avg {
+    background: #fff3cd;
+    color: #856404;
+  }
+
+  .score-good {
+    background: #d4edda;
+    color: #155724;
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 15px;
+    margin-top: 30px;
+    flex-wrap: wrap;
+  }
+
+  .btn-custom {
+    padding: 12px 30px;
+    border-radius: 25px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-size: 1rem;
+  }
+
+  .btn-primary-custom {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+  }
+
+  .btn-primary-custom:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+  }
+
+  .btn-secondary-custom {
+    background: white;
+    color: #667eea;
+    border: 2px solid #667eea;
+  }
+
+  .btn-secondary-custom:hover {
+    background: #667eea;
+    color: white;
+  }
+
+  .loading {
+    text-align: center;
+    padding: 40px;
+    color: #667eea;
+  }
+
+  .spinner {
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #667eea;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    animation: spin 1s linear infinite;
+    margin: 0 auto 20px;
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: #999;
+  }
+
+  .empty-state-icon {
+    font-size: 4rem;
+    margin-bottom: 20px;
+    opacity: 0.5;
+  }
+
+  @media (max-width: 768px) {
+    .dashboard-header h1 {
+      font-size: 1.8rem;
+    }
+
+    .stat-value {
+      font-size: 1.8rem;
+    }
+
+    .chart-card, .stat-card {
+      padding: 15px;
+    }
+
+    .action-buttons {
+      flex-direction: column;
+    }
+
+    .btn-custom {
+      width: 100%;
+    }
+  }
+</style>
+
+<div class="dashboard-wrapper">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <div class="container">
+      <h1>📊 Your Dashboard</h1>
+      <p id="welcomeText">Loading your performance data...</p>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="container">
+    <!-- Quick Stats -->
+    <div class="row" id="statsRow">
+      <div class="col-md-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon">📝</div>
+          <div class="stat-value" id="totalTests">—</div>
+          <div class="stat-label">Total Tests</div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-value" id="avgScore">—</div>
+          <div class="stat-label">Average Score</div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon">🏆</div>
+          <div class="stat-value" id="bestScore">—</div>
+          <div class="stat-label">Best Score</div>
+        </div>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-icon">📌</div>
+          <div class="stat-value" id="mostAttempted">—</div>
+          <div class="stat-label">Most Tested</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Row -->
+    <div class="row mt-4">
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <h3 class="chart-title">📈 Performance Trend</h3>
+          <canvas id="performanceChart" height="80"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <h3 class="chart-title">🎯 Category Accuracy</h3>
+          <canvas id="categoryChart" height="80"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <h3 class="chart-title">📊 Difficulty Breakdown</h3>
+          <canvas id="difficultyChart" height="80"></canvas>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <h3 class="chart-title">🎓 Overall Accuracy</h3>
+          <canvas id="accuracyChart" height="80"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weak & Strong Topics -->
+    <h2 class="section-title">📚 Your Learning Journey</h2>
+    
+    <div class="row">
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <h3 class="chart-title">🔴 Areas to Improve</h3>
+          <div id="weakTopicsContainer">
+            <div class="empty-state">
+              <div class="empty-state-icon">✨</div>
+              <p>Great! No weak areas identified yet. Keep practicing!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="chart-card">
+          <h3 class="chart-title">🟢 Your Strengths</h3>
+          <div id="strongTopicsContainer">
+            <div class="empty-state">
+              <div class="empty-state-icon">🚀</div>
+              <p>Take more tests to see your strong areas.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Learning Resources -->
+    <h2 class="section-title">📖 Recommended Resources</h2>
+    <div class="chart-card">
+      <div id="resourcesContainer">
+        <div class="empty-state">
+          <div class="empty-state-icon">🔗</div>
+          <p>Resources will appear based on your performance.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Attempts -->
+    <h2 class="section-title">📋 Recent Test Attempts</h2>
+    <div class="attempt-table">
+      <div id="attemptsTableWrapper">
+        <div style="padding: 40px; text-align: center; color: #999;">
+          <div class="spinner"></div>
+          <p>Loading your test history...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons">
+      <button id="downloadReportBtn" class="btn-custom btn-primary-custom" disabled>
+        📥 Download Detailed Report
+      </button>
+      <a href="{{ url_for('test_series') }}" class="btn-custom btn-secondary-custom">
+        🧪 Take Another Test
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+let performanceChartInstance = null;
+let categoryChartInstance = null;
+let difficultyChartInstance = null;
+let accuracyChartInstance = null;
+
+function getScoreColor(percentage) {
+  if (percentage < 50) return { bg: '#ffe5e5', text: '#d9534f', class: 'score-bad' };
+  if (percentage < 75) return { bg: '#fff3cd', text: '#856404', class: 'score-avg' };
+  return { bg: '#d4edda', text: '#155724', class: 'score-good' };
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const token = localStorage.getItem('codequest_token');
+  if (!token) {
+    window.location.href = '/auth/login';
+    return;
+  }
+
+  try {
+    // Fetch profile
+    const profileRes = await fetch('/auth/profile', {
+      method: 'GET',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}` 
+      }
+    });
+    
+    if (!profileRes.ok) throw new Error('Failed to load profile');
+    const profileData = await profileRes.json();
+    if (!profileData.success) throw new Error(profileData.message || 'Profile load failed');
+    
+    const user = profileData.user || {};
+    document.getElementById('welcomeText').textContent = `Welcome back, ${user.fullname || 'Student'}! 🎯`;
+    
+    // Fetch analytics
+    const analyticsRes = await fetch('/api/analytics', {
+      method: 'GET',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}` 
+      }
+    });
+    
+    if (!analyticsRes.ok) throw new Error('Failed to load analytics');
+    const analyticsData = await analyticsRes.json();
+    if (!analyticsData.success) throw new Error(analyticsData.message || 'Analytics load failed');
+    
+    // Update all sections
+    updateQuickStats(analyticsData.statistics);
+    drawPerformanceChart(user.attempts || []);
+    drawCategoryChart(analyticsData.performance.category_stats);
+    drawDifficultyChart(analyticsData.performance.difficulty_stats);
+    drawAccuracyChart(analyticsData.performance.overall_accuracy);
+    displayTopics(analyticsData.performance);
+    displayResources(analyticsData.resources);
+    displayAttemptsTable(user.attempts || []);
+    
+    // Enable download button
+    if ((user.attempts || []).length > 0) {
+      const dlBtn = document.getElementById('downloadReportBtn');
+      dlBtn.disabled = false;
+      dlBtn.onclick = () => downloadDetailedReport(user.attempts[0]);
+    }
+    
+  } catch (e) {
+    console.error('Dashboard error:', e);
+    document.querySelector('.dashboard-wrapper').innerHTML = `
+      <div style="padding: 40px; text-align: center;">
+        <h2>⚠️ Error Loading Dashboard</h2>
+        <p>${e.message}</p>
+        <a href="/auth/login" class="btn-custom btn-primary-custom" style="display: inline-block; margin-top: 20px;">Back to Login</a>
+      </div>`;
+  }
+});
+
+function updateQuickStats(stats) {
+  document.getElementById('totalTests').textContent = stats.total_attempts;
+  document.getElementById('avgScore').textContent = stats.average_score.toFixed(1) + '%';
+  document.getElementById('bestScore').textContent = stats.best_score.toFixed(1) + '%';
+  document.getElementById('mostAttempted').textContent = stats.most_attempted_type;
+}
+
+function drawPerformanceChart(attempts) {
+  if (attempts.length === 0) {
+    document.getElementById('performanceChart').parentElement.innerHTML = '<p style="text-align:center; color:#999;">No data yet</p>';
+    return;
+  }
+  
+  const sortedAttempts = attempts.slice().reverse();
+  const ctx = document.getElementById('performanceChart').getContext('2d');
+  
+  if (performanceChartInstance) performanceChartInstance.destroy();
+  
+  performanceChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: sortedAttempts.map((a, i) => `Test ${sortedAttempts.length - i}`),
+      datasets: [{
+        label: 'Score (%)',
+        data: sortedAttempts.map(a => a.percentage),
+        borderColor: '#667eea',
+        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+        borderWidth: 3,
+        tension: 0.4,
+        fill: true,
+        pointRadius: 6,
+        pointBackgroundColor: '#667eea',
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointHoverRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: {
+        legend: { display: true, labels: { usePointStyle: true } }
+      },
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { stepSize: 20 } }
+      }
+    }
+  });
+}
+
+function drawCategoryChart(categoryStats) {
+  if (!categoryStats || Object.keys(categoryStats).length === 0) {
+    document.getElementById('categoryChart').parentElement.innerHTML = '<p style="text-align:center; color:#999;">No data yet</p>';
+    return;
+  }
+  
+  const categories = Object.keys(categoryStats);
+  const accuracies = categories.map(c => categoryStats[c].accuracy);
+  const ctx = document.getElementById('categoryChart').getContext('2d');
+  
+  if (categoryChartInstance) categoryChartInstance.destroy();
+  
+  const colors = accuracies.map(a => a < 60 ? '#d9534f' : (a < 75 ? '#f0ad4e' : '#5cb85c'));
+  
+  categoryChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: categories,
+      datasets: [{
+        label: 'Accuracy (%)',
+        data: accuracies,
+        backgroundColor: colors,
+        borderRadius: 8,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, max: 100 } }
+    }
+  });
+}
+
+function drawDifficultyChart(difficultyStats) {
+  if (!difficultyStats || Object.keys(difficultyStats).length === 0) {
+    document.getElementById('difficultyChart').parentElement.innerHTML = '<p style="text-align:center; color:#999;">No data yet</p>';
+    return;
+  }
+  
+  const difficulties = Object.keys(difficultyStats);
+  const ctx = document.getElementById('difficultyChart').getContext('2d');
+  
+  if (difficultyChartInstance) difficultyChartInstance.destroy();
+  
+  difficultyChartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: difficulties,
+      datasets: [{
+        data: difficulties.map(d => difficultyStats[d].count || 1),
+        backgroundColor: ['#667eea', '#764ba2', '#f093fb'],
+        borderColor: '#fff',
+        borderWidth: 3
+      }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+  });
+}
+
+function drawAccuracyChart(overallAccuracy) {
+  const ctx = document.getElementById('accuracyChart').getContext('2d');
+  
+  if (accuracyChartInstance) accuracyChartInstance.destroy();
+  
+  const color = overallAccuracy < 60 ? '#d9534f' : (overallAccuracy < 75 ? '#f0ad4e' : '#5cb85c');
+  
+  accuracyChartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      datasets: [{
+        data: [overallAccuracy, 100 - overallAccuracy],
+        backgroundColor: [color, '#e9ecef'],
+        borderColor: '#fff',
+        borderWidth: 3
+      }]
+    },
+    plugins: [{
+      id: 'textCenter',
+      beforeDatasetsDraw(chart) {
+        const { width, height, ctx: chartCtx } = chart;
+        chartCtx.restore();
+        chartCtx.font = 'bold 2.5rem sans-serif';
+        chartCtx.textBaseline = 'middle';
+        const text = overallAccuracy.toFixed(1) + '%';
+        const textX = Math.round((width - chartCtx.measureText(text).width) / 2);
+        const textY = height / 2;
+        chartCtx.fillStyle = color;
+        chartCtx.fillText(text, textX, textY);
+        chartCtx.save();
+      }
+    }]
+  });
+}
+
+function displayTopics(performance) {
+  const weak = performance.weak_topics || [];
+  const strong = performance.strong_topics || [];
+  
+  if (weak.length === 0) {
+    document.getElementById('weakTopicsContainer').innerHTML = '<div class="empty-state"><div class="empty-state-icon">✅</div><p>Excellent! All topics above 60% accuracy.</p></div>';
+  } else {
+    document.getElementById('weakTopicsContainer').innerHTML = weak.map(t => `
+      <div class="progress-item">
+        <div class="progress-label">
+          <strong>${t.name}</strong>
+          <span style="color: #d9534f; font-weight: 700;">${t.accuracy}%</span>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill" style="width: ${t.accuracy}%; background: #d9534f;"></div>
+        </div>
+        <small style="color: #999;">${t.correct} out of ${t.total} correct</small>
+      </div>
+    `).join('');
+  }
+  
+  if (strong.length === 0) {
+    document.getElementById('strongTopicsContainer').innerHTML = '<div class="empty-state"><div class="empty-state-icon">🎯</div><p>Keep practicing to build strong topics!</p></div>';
+  } else {
+    document.getElementById('strongTopicsContainer').innerHTML = strong.map(t => `
+      <div class="progress-item">
+        <div class="progress-label">
+          <strong>${t.name}</strong>
+          <span style="color: #5cb85c; font-weight: 700;">${t.accuracy}%</span>
+        </div>
+        <div class="progress-bar-container">
+          <div class="progress-bar-fill" style="width: ${t.accuracy}%; background: #5cb85c;"></div>
+        </div>
+        <small style="color: #999;">${t.correct} out of ${t.total} correct</small>
+      </div>
+    `).join('');
+  }
+}
+
+function displayResources(resourcesData) {
+  const recs = resourcesData.recommendations || [];
+  
+  if (recs.length === 0) {
+    document.getElementById('resourcesContainer').innerHTML = '<div class="empty-state"><div class="empty-state-icon">📚</div><p>No resources needed right now. You\'re doing great!</p></div>';
+    return;
+  }
+  
+  const html = recs.map(rec => `
+    <div>
+      <h4 style="margin: 15px 0 10px; color: #333;">📌 ${rec.title}</h4>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+        ${(rec.resources || []).map(res => `
+          <div class="resource-card">
+            <div class="resource-title">▶️ ${res.title}</div>
+            <div class="resource-channel">${res.channel}</div>
+            <a href="${res.url}" target="_blank" class="resource-btn">Watch Now →</a>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `).join('<hr style="margin: 25px 0; border: none; border-top: 2px solid #f0f0f0;">');
+  
+  document.getElementById('resourcesContainer').innerHTML = html;
+}
+
+function displayAttemptsTable(attempts) {
+  if (attempts.length === 0) {
+    document.getElementById('attemptsTableWrapper').innerHTML = '<div style="padding: 40px; text-align: center; color: #999;">No attempts yet. Take your first test! 🚀</div>';
+    return;
+  }
+  
+  const rows = attempts.slice(0, 20).map((a, idx) => {
+    const score = a.score || 0;
+    const total = a.total_questions || 50;
+    const pct = a.percentage || 0;
+    const color = getScoreColor(pct);
+    
+    return `<tr>
+      <td><strong>#${attempts.length - idx}</strong></td>
+      <td><strong>${(a.test_type || '').toUpperCase()}</strong></td>
+      <td><span style="background: #f0f0f0; padding: 5px 10px; border-radius: 5px;">${a.level || 'N/A'}</span></td>
+      <td><strong>${score}/${total}</strong></td>
+      <td><span class="score-badge ${color.class}" style="background: ${color.bg}; color: ${color.text};">${pct}%</span></td>
+      <td>${a.time_taken ? Math.floor(a.time_taken/60) + 'm ' + (a.time_taken%60) + 's' : 'N/A'}</td>
+      <td style="font-size: 0.9rem; color: #999;">${a.timestamp || 'N/A'}</td>
+    </tr>`;
+  }).join('');
+  
+  document.getElementById('attemptsTableWrapper').innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th> </th>
+          <th>Test</th>
+          <th>Level</th>
+          <th>Score</th>
+          <th>Percent</th>
+          <th>Time</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+async function downloadDetailedReport(latestAttempt) {
+  try {
+    const html = generateReportHTML(latestAttempt);
+    const element = document.createElement('div');
+    element.innerHTML = html;
+    
+    const opt = {
+      margin: 10,
+      filename: `codequest-report-${latestAttempt.test_type}-${new Date().toISOString().slice(0,10)}.pdf`,
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4' }
+    };
+    
+    html2pdf().set(opt).from(element).save();
+  } catch (e) {
+    alert('Failed to generate report: ' + e.message);
+  }
+}
+
+function generateReportHTML(attempt) {
+  const answers = attempt.answers_detail || [];
+  const correct = answers.filter(a => a.correct).length;
+  
+  const answerRows = answers.map((a, idx) => `
+    <div style="margin: 15px 0; padding: 15px; border-left: 4px solid ${a.correct ? '#5cb85c' : '#d9534f'}; background: ${a.correct ? '#f0fdf4' : '#fef2f2'};">
+      <strong>Question ${idx + 1}: ${a.category || 'General'}</strong> - ${a.difficulty || 'Basic'}<br/>
+      <span style="color: ${a.correct ? '#5cb85c' : '#d9534f'}; font-weight: bold;">
+        ${a.correct ? '✅ CORRECT' : '❌ WRONG'}
+      </span>
+      ${!a.correct ? `<br/><small style="color: #d9534f;">Your answer: Option ${a.selected + 1} | Correct: Option ${a.correct_index + 1}</small>` : ''}
+    </div>
+  `).join('');
+  
+  return `
+    <style>
+      body { font-family: Arial, sans-serif; color: #333; }
+      .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 5px; margin-bottom: 20px; }
+      .summary { background: #f8f9fa; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+      .summary-item { display: inline-block; width: 45%; margin: 10px 2.5%; text-align: center; }
+      h2 { color: #667eea; border-bottom: 2px solid #667eea; padding-bottom: 10px; margin-top: 30px; }
+    </style>
+    
+    <div class="header">
+      <h1>📊 CodeQuest Test Report</h1>
+      <p>Test: <strong>${attempt.test_type.toUpperCase()}</strong> | Level: <strong>${attempt.level}</strong></p>
+    </div>
+    
+    <div class="summary">
+      <div class="summary-item">
+        <h3 style="margin: 0; color: #667eea;">${correct}</h3>
+        <p style="margin: 5px 0; color: #999;">Correct Answers</p>
+      </div>
+      <div class="summary-item">
+        <h3 style="margin: 0; color: #d9534f;">${answers.length - correct}</h3>
+        <p style="margin: 5px 0; color: #999;">Wrong Answers</p>
+      </div>
+      <div class="summary-item">
+        <h3 style="margin: 0; color: #5cb85c;">${attempt.percentage}%</h3>
+        <p style="margin: 5px 0; color: #999;">Score</p>
+      </div>
+      <div class="summary-item">
+        <h3 style="margin: 0; color: #764ba2;">${Math.floor(attempt.time_taken/60)}m ${attempt.time_taken%60}s</h3>
+        <p style="margin: 5px 0; color: #999;">Time Taken</p>
+      </div>
+    </div>
+    
+    <h2>📋 Detailed Answer Review</h2>
+    <p>Below is a detailed review of each question with your answers and correct answers:</p>
+    ${answerRows}
+    
+    <h2>💡 Recommendations</h2>
+    <ul>
+      <li>Review questions you got wrong in the <strong>${attempt.category || 'appropriate'}</strong> category</li>
+      <li>Use the recommended YouTube resources to strengthen weak topics</li>
+      <li>Practice similar questions and retake the test</li>
+      <li>Track your progress over time through the dashboard</li>
+    </ul>
+    
+    <p style="margin-top: 30px; font-size: 12px; color: #999; text-align: center;">
+      Generated on ${new Date().toLocaleString()} | CodeQuest Learning Platform
+    </p>
+  `;
+}
+</script>
+
+{% endblock %}

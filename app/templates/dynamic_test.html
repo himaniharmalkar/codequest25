@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ test_info.title }}{% if test_info.selected_level %} - {{ test_info.selected_level.title() }}{% endif %} | CodeQuest</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Global Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Instructions Modal */
+        .instructions-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            backdrop-filter: blur(5px);
+        }
+
+        .instructions-content {
+            background: white;
+            border-radius: 20px;
+            padding: 3rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: slideInUp 0.5s ease-out;
+        }
+
+        @keyframes slideInUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Fullscreen Test Container */
+        .test-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            display: none;
+            flex-direction: column;
+            z-index: 9999;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .test-container.active {
+            display: flex;
+        }
+
+        /* Test Header */
+        .test-header {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .test-title {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .timer {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 25px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* Test Content - two-column layout */
+        .test-content {
+            display: flex;
+            flex-direction: row;
+            gap: 2rem;
+            padding: 2rem;
+            min-height: calc(100vh - 80px);
+            max-width: 1600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* Question Map Container */
+        .map-container {
+            flex: 0 0 35%;
+            min-width: 300px;
+            position: sticky;
+            top: 80px;
+            height: fit-content;
+            align-self: flex-start;
+        }
+
+        /* Main Content Container */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            min-width: 0;
+        }
+
+        /* Question Card */
+        .question-card {
+            background: white;
+            border-radius: 20px;
+            padding: 3rem;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            margin-bottom: 1rem;
+            animation: slideInDown 0.5s ease-out;
+        }
+
+        @keyframes slideInDown {
+            from {
+                transform: translateY(-30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .question-number {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+        }
+
+        .question-text {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 2rem;
+            line-height: 1.4;
+        }
+
+        /* Options Grid - 2x2 layout */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .option-card {
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border: 3px solid transparent;
+            border-radius: 15px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            border-color: #667eea;
+        }
+
+        .option-card.selected {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .option-letter {
+            background: rgba(255,255,255,0.2);
+            color: #667eea;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .option-card.selected .option-letter {
+            background: rgba(255,255,255,0.3);
+            color: white;
+        }
+
+        .option-text {
+            flex: 1;
+            font-size: 1.1rem;
+            font-weight: 500;
+        }
+
+        /* Question Map (left sidebar) */
+        .question-map {
+            width: 35%;
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 80px;
+            height: fit-content;
+        }
+
+        .question-map h4 {
+            color: #4255a4;
+            margin-bottom: 1rem;
+            text-align: left;
+            font-weight: 700;
+        }
+
+        .question-dots {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+            justify-content: flex-start;
+        }
+
+        .question-dot {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            font-size: 0.9rem;
+        }
+
+        .question-dot.current {
+            background: #6f42c1;
+            color: white;
+            border-color: #6f42c1;
+            transform: scale(1.1);
+            box-shadow: 0 0 10px rgba(111, 66, 193, 0.5);
+        }
+
+        .question-dot.answered {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+        }
+
+        .question-dot.skipped {
+            background: #fd7e14;
+            color: white;
+            border-color: #fd7e14;
+        }
+
+        .question-dot.marked {
+            background: #0d6efd;
+            color: white;
+            border-color: #0d6efd;
+        }
+
+        .question-dot.remaining {
+            background: #e9ecef;
+            color: #6c757d;
+            border-color: #dee2e6;
+        }
+
+        .question-dot:hover {
+            transform: scale(1.05);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        /* Navigation Buttons */
+        .navigation-buttons {
+            display: flex;
+            gap: 1.5rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .nav-btn {
+            padding: 0.75rem 2.5rem;
+            border: none;
+            border-radius: 25px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 160px;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            backdrop-filter: blur(5px);
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .nav-btn.primary {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .nav-btn.primary:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .nav-btn.review-active {
+            background: #512da8 !important;
+            color: #fff !important;
+            box-shadow: 0 2px 8px rgba(81,45,168,0.2);
+        }
+
+        .nav-btn.primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .nav-btn.secondary {
+            background: #f8f9fa;
+            color: #4255a4;
+            border: 2px solid #4255a4;
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Legend dots and Question dots */
+        .dot, .question-dot {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .dot.attempted, .question-dot.attempted { background-color: #4CAF50; }
+        .dot.visited, .question-dot.visited { background-color: #FFC107; }
+        .dot.attempted-review, .question-dot.attempted-review { background-color: #FF4081; }
+        .dot.not-attempted-review, .question-dot.not-attempted-review { background-color: #9C27B0; }
+        .dot.not-visited, .question-dot.not-visited { background-color: #90A4AE; }
+        .dot.current, .question-dot.current { background-color: #3F51B5; }
+
+        /* Question Map Styles */
+        .question-map {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            height: fit-content;
+            width: 100%;
+        }
+
+        .question-dots {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .question-dot {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: white;
+            border: 2px solid transparent;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-size: 0.9rem;
+        }
+
+        .question-dot:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        /* Loading Spinner */
+        .loader {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .instructions-content {
+                padding: 2rem;
+                margin: 1rem;
+            }
+
+            .test-content {
+                padding: 1rem;
+                flex-direction: column;
+            }
+
+            .question-card {
+                padding: 2rem;
+            }
+
+            .question-text {
+                font-size: 1.2rem;
+            }
+
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .option-card {
+                padding: 1rem;
+            }
+
+            .test-header {
+                padding: 1rem;
+                flex-direction: column;
+                gap: 1rem;
+            }
+
+            .question-map, .question-card { width: 100%; position: static; }
+            .options-grid { grid-template-columns: 1fr; }
+            .question-dots { gap: 0.3rem; }
+
+            .question-dot {
+                width: 35px;
+                height: 35px;
+                font-size: 0.9rem;
+            }
+        }
+
+        /* Fullscreen scroll fix */
+        .test-container {
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .test-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .test-container::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .test-container::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.3);
+            border-radius: 4px;
+        }
+
+        .test-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.5);
+        }
+    </style>
+</head>
+<body>
+    <!-- Instructions Modal -->
+    <div id="instructionsModal" class="instructions-modal">
+        <div class="instructions-content">
+            <div class="text-center mb-4">
+                <i class="fas fa-graduation-cap" style="font-size: 3rem; color: #667eea; margin-bottom: 1rem;"></i>
+                <h2 style="color: #333; font-weight: 700;">{{ test_info.title }}</h2>
+                <p class="text-muted">{% if test_info.selected_level %}{{ test_info.selected_level.title() }} Level{% else %}Select Level{% endif %}</p>
+            </div>
+
+            <div class="mb-4">
+                <h5 style="color: #333; font-weight: 600; margin-bottom: 1rem;">
+                    <i class="fas fa-info-circle me-2" style="color: #667eea;"></i>Test Instructions
+                </h5>
+                <ul class="list-unstyled">
+                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Duration: {{ test_info.duration }} minutes</li>
+                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Questions: {{ test_info.total_questions }} questions</li>
+                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Type: {{ test_info.question_types }}</li>
+                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Adaptive: Questions adjust based on your performance</li>
+                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Navigation: Use question map to jump between questions</li>
+                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Fullscreen: Test will open in fullscreen mode</li>
+                </ul>
+            </div>
+
+            <div class="mb-4">
+                <h5 style="color: #333; font-weight: 600; margin-bottom: 1rem;">
+                    <i class="fas fa-lightbulb me-2" style="color: #ffc107;"></i>Tips for Success
+                </h5>
+                <ul class="list-unstyled">
+                    <li class="mb-2"><i class="fas fa-star text-warning me-2"></i>Read each question carefully</li>
+                    <li class="mb-2"><i class="fas fa-star text-warning me-2"></i>Don't spend too much time on one question</li>
+                    <li class="mb-2"><i class="fas fa-star text-warning me-2"></i>Use the question map to track your progress</li>
+                    <li class="mb-2"><i class="fas fa-star text-warning me-2"></i>Stay calm and focused</li>
+                </ul>
+            </div>
+
+            <div class="text-center">
+                <button id="startTestBtn" class="btn btn-primary btn-lg" style="background: linear-gradient(135deg, #667eea, #764ba2); border: none; border-radius: 25px; padding: 1rem 3rem; font-weight: 600;">
+                    <i class="fas fa-play me-2"></i>I Agree - Start Test
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Test Container -->
+    <div id="testContainer" class="test-container">
+        <!-- Test Header -->
+        <div class="test-header">
+            <div class="test-title">
+                <i class="fas fa-code me-2"></i>{{ test_info.title }}{% if test_info.selected_level %} - {{ test_info.selected_level.title() }}{% endif %}
+            </div>
+            <div class="timer">
+                <i class="fas fa-clock"></i>
+                <span id="timerDisplay">30:00</span>
+            </div>
+        </div>
+
+        <!-- Test Content -->
+        <div class="test-content">
+            <!-- Left Side - Question Map -->
+            <div class="map-container">
+                <div class="question-map">
+                    <h4><i class="fas fa-map me-2"></i>Question Map</h4>
+                    <div class="question-dots" id="questionDots">
+                        <!-- Question dots will be generated here -->
+                    </div>
+                    <div class="question-status-legend" style="margin-top: 1.5rem; line-height: 1.8; color: #4255a4;">
+                        <p style="margin: 0.35rem 0;"><span class="dot attempted"></span> Attempted</p>
+                        <p style="margin: 0.35rem 0;"><span class="dot visited"></span> Visited (Not Attempted)</p>
+                        <p style="margin: 0.35rem 0;"><span class="dot attempted-review"></span> Attempted & Marked for Review</p>
+                        <p style="margin: 0.35rem 0;"><span class="dot not-attempted-review"></span> Not Attempted & Marked for Review</p>
+                        <p style="margin: 0.35rem 0;"><span class="dot not-visited"></span> Not Visited</p>
+                        <p style="margin: 0.35rem 0;"><span class="dot current"></span> Current Question</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side - Question and Navigation -->
+            <div class="main-content">
+                <!-- Question Card -->
+                <div class="question-card">
+                    <div class="question-number" id="questionNumber">Question 1 of {{ test_info.total_questions }}</div>
+                    <div class="question-text" id="questionText">Loading question...</div>
+                    <div class="options-grid" id="optionsGrid">
+                        <div class="loader"></div>
+                    </div>
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="navigation-buttons">
+                    <button id="prevBtn" class="nav-btn secondary" onclick="previousQuestion()" disabled>
+                        <i class="fas fa-arrow-left"></i>Previous
+                    </button>
+                    <button id="markReviewBtn" class="nav-btn secondary" onclick="markForReview()">
+                        <i class="fas fa-bookmark"></i>Mark for Review
+                    </button>
+                    <button id="nextBtn" class="nav-btn primary" onclick="nextQuestion()">
+                        Next<i class="fas fa-arrow-right ms-2"></i>
+                    </button>
+                    <button id="submitBtn" class="nav-btn primary" onclick="submitTest()" style="display: none;">
+                        <i class="fas fa-check"></i>Submit Test
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Test Configuration
+        const testConfig = {
+            language: JSON.parse('{{ test_info.language|tojson|safe }}'),
+            level: JSON.parse('{{ (test_info.selected_level or "basic")|tojson|safe }}'),
+            totalQuestions: JSON.parse('{{ test_info.total_questions|tojson|safe }}'),
+            duration: JSON.parse('{{ test_info.duration|tojson|safe }}'),
+            currentQuestion: 0,
+            answers: {},
+            questionStates: {},  // Store states: {visited: boolean, markedForReview: boolean}
+            startTime: null,
+            timer: null
+        };
+
+        // Initialize test
+        document.addEventListener('DOMContentLoaded', function() {
+            generateQuestionMap();
+            loadQuestion(0);
+        });
+
+        // Start test button
+        document.getElementById('startTestBtn').addEventListener('click', function() {
+            document.getElementById('instructionsModal').style.display = 'none';
+            document.getElementById('testContainer').classList.add('active');
+            
+            // Start timer
+            startTimer();
+            
+            // Prevent exiting fullscreen
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'F11' || (e.ctrlKey && e.shiftKey && e.key === 'I')) {
+                    e.preventDefault();
+                }
+            });
+            
+            // Prevent right-click
+            document.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+            });
+        });
+
+        // Generate question map
+        function generateQuestionMap() {
+            const dotsContainer = document.getElementById('questionDots');
+            dotsContainer.innerHTML = '';
+            
+            for (let i = 0; i < testConfig.totalQuestions; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'question-dot remaining';
+                dot.textContent = i + 1;
+                dot.onclick = () => goToQuestion(i);
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        // Update question map
+        function updateQuestionMap(currentIndex) {
+            const dots = document.querySelectorAll('.question-dot');
+            dots.forEach((dot, index) => {
+                dot.className = 'question-dot';
+                
+                // Get question state
+                const state = testConfig.questionStates[index] || {};
+                const isAnswered = testConfig.answers[index] !== undefined && testConfig.answers[index] !== -1;
+                
+                if (index === currentIndex) {
+                    dot.classList.add('current');
+                } else if (isAnswered && state.markedForReview) {
+                    dot.classList.add('attempted-review');
+                } else if (!isAnswered && state.markedForReview) {
+                    dot.classList.add('not-attempted-review');
+                } else if (isAnswered) {
+                    dot.classList.add('attempted');
+                } else if (state.visited) {
+                    dot.classList.add('visited');
+                } else {
+                    dot.classList.add('not-visited');
+                }
+            });
+        }
+
+        // Mark question for review (toggle)
+        function markForReview() {
+            const currentIndex = testConfig.currentQuestion;
+            const state = testConfig.questionStates[currentIndex] || {};
+            state.markedForReview = !state.markedForReview;
+            testConfig.questionStates[currentIndex] = state;
+
+            // Toggle button color
+            const markReviewBtn = document.getElementById('markReviewBtn');
+            if (state.markedForReview) {
+                markReviewBtn.classList.add('review-active');
+            } else {
+                markReviewBtn.classList.remove('review-active');
+            }
+
+            // If question is answered and just marked, move to next automatically
+            if (state.markedForReview && testConfig.answers[currentIndex] !== undefined && currentIndex < testConfig.totalQuestions - 1) {
+                nextQuestion();
+            }
+            updateQuestionMap(currentIndex);
+        }
+
+        // Load question
+        async function loadQuestion(questionIndex) {
+            // Mark question as visited
+            const state = testConfig.questionStates[questionIndex] || {};
+            state.visited = true;
+            testConfig.questionStates[questionIndex] = state;
+            testConfig.currentQuestion = questionIndex;
+            updateQuestionMap(questionIndex);
+            
+            // Show loading state
+            document.getElementById('questionText').textContent = 'Loading question...';
+            document.getElementById('optionsGrid').innerHTML = '<div class="loader"></div>';
+            
+            // Generate dynamic question
+            const question = await generateDynamicQuestion(questionIndex);
+            
+            // Display question
+            document.getElementById('questionNumber').textContent = 
+                `Question ${questionIndex + 1} of ${testConfig.totalQuestions}`;
+            document.getElementById('questionText').textContent = question.text;
+
+            // Keep metadata for correctness and analysis
+            if (!testConfig.questionMeta) testConfig.questionMeta = {};
+            testConfig.questionMeta[questionIndex] = {
+                correctIndex: typeof question.correct === 'number' ? question.correct : null,
+                category: question.category || 'General',
+                difficulty: question.difficulty || testConfig.level,
+                question: question.text || `Question ${questionIndex + 1}`,
+                options: question.options || []
+            };
+            
+            // Generate options
+            const optionsGrid = document.getElementById('optionsGrid');
+            optionsGrid.innerHTML = '';
+            
+            const letters = ['A', 'B', 'C', 'D'];
+            question.options.forEach((option, index) => {
+                const optionCard = document.createElement('div');
+                optionCard.className = 'option-card';
+                optionCard.dataset.option = index;
+                optionCard.onclick = () => selectOption(index);
+                
+                // Check if already selected
+                if (testConfig.answers[questionIndex] === index) {
+                    optionCard.classList.add('selected');
+                }
+                
+                optionCard.innerHTML = `
+                    <div class="option-letter">${letters[index]}</div>
+                    <div class="option-text">${option}</div>
+                `;
+                
+                optionsGrid.appendChild(optionCard);
+            });
+            
+            // Update navigation buttons
+            updateNavigationButtons(questionIndex);
+        }
+
+        // Generate dynamic question
+        async function generateDynamicQuestion(questionIndex) {
+            try {
+                const token = localStorage.getItem('codequest_token');
+                const response = await fetch('/api/generate-questions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+                    },
+                    body: JSON.stringify({
+                        test_type: testConfig.language.toLowerCase(),
+                        level: testConfig.level,
+                        responses: Object.values(testConfig.answers).map((answer, index) => ({
+                            question_id: index + 1,
+                            answer: (answer && typeof answer.selected !== 'undefined') ? answer.selected : answer,
+                            correct: !!(answer && answer.correct === true),
+                            category: (answer && answer.category) ? answer.category : 'General',
+                            difficulty: (answer && answer.difficulty) ? answer.difficulty : testConfig.level
+                        })),
+                        count: 1
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success && result.questions.length > 0) {
+                    const question = result.questions[0];
+                    return {
+                        text: question.template || question.question,
+                        options: question.options,
+                        correct: question.correct,
+                        category: question.category,
+                        difficulty: question.difficulty
+                    };
+                }
+            } catch (error) {
+                console.error('Error generating question:', error);
+            }
+            
+            // Fallback to sample questions
+            const sampleQuestions = [
+                {
+                    text: `What is the main principle of Object-Oriented Programming in ${testConfig.language}?`,
+                    options: ["Encapsulation", "Compilation", "Interpretation", "Documentation"],
+                    correct: 0,
+                    category: "OOP Concepts",
+                    difficulty: testConfig.level
+                },
+                {
+                    text: `Which keyword is used to create a class in ${testConfig.language}?`,
+                    options: ["class", "Class", "create", "new"],
+                    correct: 0,
+                    category: "Basic Syntax",
+                    difficulty: testConfig.level
+                },
+                {
+                    text: `What is the size of int data type in ${testConfig.language}?`,
+                    options: ["16 bits", "32 bits", "64 bits", "8 bits"],
+                    correct: 1,
+                    category: "Data Types",
+                    difficulty: testConfig.level
+                }
+            ];
+            
+            return sampleQuestions[questionIndex % sampleQuestions.length];
+        }
+
+        // Select option
+        function selectOption(optionIndex) {
+            const optionCards = document.querySelectorAll('.option-card');
+            optionCards.forEach(card => card.classList.remove('selected'));
+            
+            const selectedCard = document.querySelector(`[data-option="${optionIndex}"]`);
+            selectedCard.classList.add('selected');
+            
+            const meta = (testConfig.questionMeta || {})[testConfig.currentQuestion] || {};
+            const isCorrect = typeof meta.correctIndex === 'number' ? optionIndex === meta.correctIndex : false;
+            testConfig.answers[testConfig.currentQuestion] = {
+                selected: optionIndex,
+                correct_index: meta.correctIndex,
+                correct: isCorrect,
+                category: meta.category || 'General',
+                difficulty: meta.difficulty || testConfig.level,
+                question: meta.question || `Question #${testConfig.currentQuestion + 1}`,
+                options: meta.options || []
+            };
+            updateQuestionMap(testConfig.currentQuestion);
+            updateNavigationButtons(testConfig.currentQuestion);
+        }
+
+        // Update navigation buttons
+        function updateNavigationButtons(questionIndex) {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const markReviewBtn = document.getElementById('markReviewBtn');
+            const submitBtn = document.getElementById('submitBtn');
+
+            prevBtn.disabled = questionIndex === 0;
+            nextBtn.disabled = false; // Next button is always enabled
+
+            // Update Mark for Review button state and color
+            const state = testConfig.questionStates[questionIndex] || {};
+            if (state.markedForReview) {
+                markReviewBtn.classList.add('review-active');
+            } else {
+                markReviewBtn.classList.remove('review-active');
+            }
+
+            if (questionIndex === testConfig.totalQuestions - 1) {
+                nextBtn.style.display = 'none';
+                submitBtn.style.display = 'block';
+                submitBtn.disabled = false; // Always enabled; user can submit at any time
+            } else {
+                nextBtn.style.display = 'block';
+                submitBtn.style.display = 'none';
+            }
+        }
+
+        // Navigation functions
+        function previousQuestion() {
+            if (testConfig.currentQuestion > 0) {
+                loadQuestion(testConfig.currentQuestion - 1);
+            }
+        }
+
+        function nextQuestion() {
+            if (testConfig.currentQuestion < testConfig.totalQuestions - 1) {
+                loadQuestion(testConfig.currentQuestion + 1);
+            }
+        }
+
+        function skipQuestion() {
+            testConfig.answers[testConfig.currentQuestion] = -1; // -1 indicates skipped
+            updateQuestionMap(testConfig.currentQuestion);
+            
+            if (testConfig.currentQuestion < testConfig.totalQuestions - 1) {
+                loadQuestion(testConfig.currentQuestion + 1);
+            } else {
+                submitTest();
+            }
+        }
+
+        function goToQuestion(questionIndex) {
+            loadQuestion(questionIndex);
+        }
+
+        // Timer functions
+        function startTimer() {
+            testConfig.startTime = new Date();
+            const durationMs = testConfig.duration * 60 * 1000;
+            
+            testConfig.timer = setInterval(() => {
+                const elapsed = new Date() - testConfig.startTime;
+                const remaining = Math.max(0, durationMs - elapsed);
+                
+                const minutes = Math.floor(remaining / 60000);
+                const seconds = Math.floor((remaining % 60000) / 1000);
+                
+                document.getElementById('timerDisplay').textContent = 
+                    `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                if (remaining === 0) {
+                    submitTest();
+                }
+            }, 1000);
+        }
+
+        // Submit test
+        async function submitTest() {
+            clearInterval(testConfig.timer);
+            
+            const timeTaken = Math.floor((new Date() - testConfig.startTime) / 1000);
+            const answeredQuestions = Object.keys(testConfig.answers).length;
+            const answerList = Object.values(testConfig.answers);
+            const correctCount = answerList.filter(a => a && a.correct === true).length;
+            
+            console.log('DEBUG: Submitting test with metadata:', testConfig.questionMeta);
+            console.log('DEBUG: Total metadata keys:', Object.keys(testConfig.questionMeta || {}).length);
+            
+            try {
+                const submitData = {
+                    test_type: testConfig.language.toLowerCase(),
+                    level: testConfig.level,
+                    score: correctCount,
+                    total_questions: testConfig.totalQuestions,
+                    time_taken: timeTaken,
+                    answers: testConfig.answers,
+                    answers_detail: answerList,
+                    question_meta: testConfig.questionMeta || {}
+                };
+                console.log('DEBUG: Full submit data:', submitData);
+                
+                const response = await fetch('/api/submit-test', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('codequest_token')}`
+                    },
+                    body: JSON.stringify(submitData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`Test completed! You scored ${correctCount} / ${testConfig.totalQuestions} in ${Math.floor(timeTaken/60)}:${(timeTaken%60).toString().padStart(2, '0')}`);
+                    
+                    // Fetch updated user profile and update localStorage
+                    try {
+                        const profileResponse = await fetch('/auth/profile', {
+                            method: 'GET',
+                            headers: {
+                                'Authorization': `Bearer ${localStorage.getItem('codequest_token')}`
+                            }
+                        });
+                        
+                        if (profileResponse.ok) {
+                            const profileData = await profileResponse.json();
+                            if (profileData.success && profileData.user) {
+                                // Store user data in the format expected by test_analysis.html
+                                // Format: { user_id: { ...user_data... } }
+                                const userObj = {};
+                                userObj[profileData.user.id] = profileData.user;
+                                localStorage.setItem('codequest_user', JSON.stringify(userObj));
+                                console.log('Updated user profile in localStorage');
+                            }
+                        }
+                    } catch (profileError) {
+                        console.warn('Could not fetch updated profile:', profileError);
+                    }
+                } else {
+                    alert('Test submitted successfully!');
+                }
+            } catch (error) {
+                console.error('Error submitting test:', error);
+                alert('Test completed! Results saved locally.');
+            }
+            
+            // Store question metadata in localStorage for test analysis
+            if (testConfig.questionMeta) {
+                localStorage.setItem('testQuestionMeta', JSON.stringify(testConfig.questionMeta));
+                console.log('Stored question metadata for analysis');
+            }
+            
+            // Exit fullscreen and redirect to test analysis page
+            document.getElementById('testContainer').classList.remove('active');
+            window.location.href = '/test-analysis?test=0';
+        }
+    </script>
+</body>
+</html>

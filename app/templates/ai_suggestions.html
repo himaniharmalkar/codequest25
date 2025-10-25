@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Suggestions - CodeQuest</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f0f2f5;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .container-main {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        .suggestions-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            padding: 2rem;
+            color: white;
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .suggestions-header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .suggestions-header p {
+            font-size: 1rem;
+            opacity: 0.95;
+        }
+
+        /* Performance Summary */
+        .performance-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .perf-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            border-left: 4px solid #667eea;
+            text-align: center;
+        }
+
+        .perf-card.strong {
+            border-left-color: #28a745;
+        }
+
+        .perf-card.weak {
+            border-left-color: #d9534f;
+        }
+
+        .perf-card.pass {
+            border-left-color: #5cb85c;
+        }
+
+        .perf-label {
+            font-size: 0.85rem;
+            color: #999;
+            text-transform: uppercase;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .perf-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+
+        /* Suggestions Content */
+        .suggestions-content {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #667eea;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-icon {
+            font-size: 1.5rem;
+        }
+
+        .suggestion-box {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05), rgba(118, 75, 162, 0.05));
+            border-left: 4px solid #667eea;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            line-height: 1.6;
+            color: #333;
+        }
+
+        .suggestion-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .suggestion-list li {
+            padding: 0.75rem 0;
+            padding-left: 2rem;
+            position: relative;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .suggestion-list li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #28a745;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        /* Weak Areas */
+        .weak-areas {
+            background: #fff5f5;
+            border-left: 4px solid #d9534f;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .weak-areas .area-tag {
+            display: inline-block;
+            background: #d9534f;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            margin: 0.5rem 0.5rem 0.5rem 0;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        /* Strong Areas */
+        .strong-areas {
+            background: #f0fdf4;
+            border-left: 4px solid #28a745;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+
+        .strong-areas .area-tag {
+            display: inline-block;
+            background: #28a745;
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            margin: 0.5rem 0.5rem 0.5rem 0;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+
+        /* Suggestion Box - Format AI response nicely */
+        .suggestion-box {
+            line-height: 1.8;
+            color: #2c3e50;
+        }
+
+        .suggestion-box p {
+            margin-bottom: 1rem;
+        }
+
+        .suggestion-box strong {
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .suggestion-box ul, .suggestion-box ol {
+            margin: 1rem 0 1rem 2rem;
+        }
+
+        .suggestion-box li {
+            margin-bottom: 0.5rem;
+        }
+
+        .suggestion-box h3, .suggestion-box h4 {
+            margin-top: 1.5rem;
+            margin-bottom: 1rem;
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-icon {
+            color: #667eea;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+
+        .btn-action {
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+            border: 2px solid #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #f8f9ff;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            color: #667eea;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container-main {
+                padding: 1rem;
+            }
+
+            .suggestions-header h1 {
+                font-size: 1.5rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .btn-action {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-main" id="content">
+        <div class="loading">
+            <div class="spinner"></div>
+            <span>Generating personalized suggestions...</span>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const params = new URLSearchParams(window.location.search);
+            const testIndex = params.get('test');
+            const token = localStorage.getItem('codequest_token');
+            
+            if (!token) {
+                window.location.href = '/auth/login';
+                return;
+            }
+
+            try {
+                // Fetch profile data
+                const profileRes = await fetch('/auth/profile', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const profileData = await profileRes.json();
+                
+                if (!profileData.success) throw new Error('Failed to load profile');
+                
+                const user = profileData.user || {};
+                const attempts = user.attempts || [];
+                const testNum = parseInt(testIndex) || 0;
+                const test = attempts[testNum];
+                
+                if (!test) throw new Error('Test not found');
+                
+                // Get AI suggestions
+                const suggestionsRes = await fetch('/api/ai-suggestions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        test_index: testNum
+                    })
+                });
+                
+                const suggestionsData = await suggestionsRes.json();
+                
+                if (suggestionsData.success) {
+                    displaySuggestions(test, suggestionsData.suggestions);
+                } else {
+                    displaySuggestions(test, null);
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('content').innerHTML = `
+                    <div class="alert alert-danger">
+                        Error loading suggestions. Please try again.
+                    </div>
+                `;
+            }
+        });
+
+        function displaySuggestions(test, suggestions) {
+            const answers = test.answers || {};
+            const answersArray = [];
+            
+            for (let key in answers) {
+                const idx = parseInt(key);
+                if (!isNaN(idx)) {
+                    answersArray[idx] = answers[key];
+                }
+            }
+            
+            const correct = answersArray.filter(a => a && a.correct).length;
+            const total = answersArray.length;
+            const accuracy = total > 0 ? ((correct / total) * 100).toFixed(1) : 0;
+            const canProceed = accuracy >= 70;
+            
+            // Format suggestions text - convert markdown-like text to HTML
+            let suggestionsHtml = '';
+            if (suggestions) {
+                suggestionsHtml = suggestions
+                    .replace(/\n\n/g, '</p><p>')
+                    .replace(/\n/g, '<br>')
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/- /g, '<br>• ')
+                    .replace(/^\*/g, '•');
+                suggestionsHtml = `<p>${suggestionsHtml}</p>`;
+            }
+            
+            let html = `
+                <div class="suggestions-header">
+                    <h1>📊 Performance Analysis & Suggestions</h1>
+                    <p>${test.test_type.toUpperCase()} - ${test.level.charAt(0).toUpperCase() + test.level.slice(1)} Level</p>
+                </div>
+
+                <div class="performance-summary">
+                    <div class="perf-card ${canProceed ? 'pass' : 'weak'}">
+                        <div class="perf-label">Accuracy</div>
+                        <div class="perf-value">${accuracy}%</div>
+                    </div>
+                    <div class="perf-card">
+                        <div class="perf-label">Correct</div>
+                        <div class="perf-value">${correct}/${total}</div>
+                    </div>
+                    <div class="perf-card">
+                        <div class="perf-label">Status</div>
+                        <div class="perf-value" style="font-size: 1.2rem;">
+                            ${canProceed ? '✅ PASSED' : '❌ FAILED'}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="suggestions-content">
+                    ${suggestions ? `
+                        <div class="section-title">
+                            <i class="fas fa-lightbulb section-icon"></i>
+                            AI Recommendations
+                        </div>
+                        <div class="suggestion-box">
+                            ${suggestionsHtml}
+                        </div>
+                    ` : `
+                        <div class="section-title">
+                            <i class="fas fa-info-circle section-icon"></i>
+                            Analysis
+                        </div>
+                        <div class="suggestion-box">
+                            <p>${canProceed ? 
+                                '🎉 Congratulations! You have passed this level with good accuracy. You can now proceed to the next level to challenge yourself further.' :
+                                '💪 Keep practicing! Your current accuracy suggests you should review the fundamentals before proceeding. Review the topics below and try again.'
+                            }</p>
+                        </div>
+                    `}
+                </div>
+
+                <div class="action-buttons">
+                    <button onclick="viewResults()" class="btn-action btn-secondary">
+                        <i class="fas fa-chart-bar"></i>View Detailed Results
+                    </button>
+                    ${canProceed ? `
+                        <button onclick="nextLevel('${test.test_type}', '${test.level}')" class="btn-action btn-primary">
+                            <i class="fas fa-arrow-right"></i>Proceed to Next Level
+                        </button>
+                    ` : `
+                        <button onclick="retakeTest('${test.test_type}', '${test.level}')" class="btn-action btn-primary">
+                            <i class="fas fa-redo"></i>Retake This Level
+                        </button>
+                    `}
+                    <button onclick="goToDashboard()" class="btn-action btn-secondary">
+                        <i class="fas fa-home"></i>Back to Dashboard
+                    </button>
+                </div>
+            `;
+            
+            document.getElementById('content').innerHTML = html;
+        }
+
+        function viewResults() {
+            const params = new URLSearchParams(window.location.search);
+            const testIndex = params.get('test');
+            window.location.href = `/test_result?test=${testIndex}`;
+        }
+
+        function nextLevel(testType, level) {
+            // Determine next level
+            const levels = { 'basic': 'intermediate', 'intermediate': 'advanced', 'advanced': 'advanced' };
+            const nextLvl = levels[level] || 'intermediate';
+            
+            // Redirect to level selection or start next test
+            window.location.href = `/test/${testType}?level=${nextLvl}`;
+        }
+
+        function retakeTest(testType, level) {
+            // Restart current level test
+            window.location.href = `/test/${testType}?level=${level}`;
+        }
+
+        function goToDashboard() {
+            window.location.href = '/dashboard';
+        }
+    </script>
+</body>
+</html>
